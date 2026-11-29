@@ -24,6 +24,17 @@ Tick tasks as they are finished. One task at a time. Frontend (FE) and backend (
 - [x] FE: app lock (PIN or biometrics where available)
 
 ## Phase 2: AI core
+- [x] BE: preserve application loggers when Alembic configures logging so upload failure logs remain available after migrations
+
+CI logging follow-up (2026-11-29): Alembic's default `fileConfig()` disabled the
+already-imported scan router logger during database tests. Pass
+`disable_existing_loggers=False`; keep the upload failure warning and its privacy
+assertions intact. The new regression runs the actual Alembic environment in SQL
+generation mode, without a database connection, and fails before this change.
+Validation: all 119 tests pass with isolated PostgreSQL integration tests enabled
+and no skips; lint and strict types for changed Python code pass. Tests ran in
+the existing local Python 3.11 environment; CI provides Python 3.12.
+
 - [x] BE: fix scan photo upload/read/account cleanup by explicitly closing boto3 clients; cover the upload route and storage failure paths
 
 Photo upload follow-up (2026-11-29): reproduced `/scans/photos` returning 503
