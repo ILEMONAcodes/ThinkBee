@@ -24,15 +24,15 @@ Tick tasks as they are finished. One task at a time. Frontend (FE) and backend (
 - [x] FE: app lock (PIN or biometrics where available)
 - [x] FE: install Playwright's clock before app startup and check idle expiry separately from persisted-page restoration
 
-App-lock browser test follow-up (2026-11-29): CI failed the idle-expiry assertion
-before the synthetic `pageshow` event ran. The test installed Playwright's clock
-after navigation and unlock, after native app timers already existed. Move clock
-installation before navigation, as required by Playwright, and give restored-page
-locking its own test with hidden/inert private-content checks. Production lock
-logic and timeouts are unchanged. Validation: both tests passed three times in
-each mobile/desktop light/dark project (24 runs, no retries); web lint and
-TypeScript pass. Existing lint warnings are unchanged.
-
+App-lock browser test follow-up (2026-11-29): CI failed idle-expiry assertions
+before the separate persisted-page check. Install Playwright's clock before
+navigation and pause it after unlock so deadline advancement has no real-time
+drift. Reset activity with a key press, which does not initiate a page scroll;
+keep restored-page locking in its own test with hidden/inert content assertions.
+Lifecycle unit cases cover deadline resets from pointer, keyboard and scroll
+activity, including locking exactly at expiry. Production lock logic and timeouts
+are unchanged. Verify with a fresh production build using CI environment values,
+the complete browser matrix, unit tests, lint, types and the Home bundle budget.
 
 ## Phase 2: AI core
 - [x] BE: preserve application loggers when Alembic configures logging so upload failure logs remain available after migrations

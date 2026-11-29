@@ -131,8 +131,10 @@ test("locks on idle expiry after activity resets the deadline", async ({ page })
   await seedAppLock(page);
   await page.goto("/me");
   await unlockApp(page);
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 1_000));
   await page.clock.fastForward("04:00");
-  await page.getByRole("heading", { name: "App lock", exact: true }).click();
+  // Keyboard activity resets the deadline without scheduling a page scroll.
+  await page.keyboard.press("Shift");
   await page.clock.fastForward("04:00");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.clock.fastForward("01:01");
