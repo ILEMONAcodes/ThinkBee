@@ -1,11 +1,13 @@
 from functools import lru_cache
 
-from pydantic import Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", populate_by_name=True
+    )
 
     app_env: str = "local"
     database_url: str = "postgresql+asyncpg://thinkbee:thinkbee@localhost:5432/thinkbee"
@@ -34,7 +36,17 @@ class Settings(BaseSettings):
     deletion_retry_seconds: int = Field(default=60, ge=1, le=3600)
     deletion_max_retry_seconds: int = Field(default=3600, ge=1, le=86400)
     deletion_job_timeout_seconds: int = Field(default=3600, ge=60, le=86400)
-    gemini_api_key: str = ""
+    google_cloud_project: str = Field(
+        default="thinkbee1",
+        validation_alias=AliasChoices("GOOGLE_CLOUD_PROJECT", "GCP_PROJECT_ID"),
+        pattern=r"^[a-z][a-z0-9-]{4,61}[a-z0-9]$",
+    )
+    google_cloud_location: str = Field(
+        default="us-central1",
+        validation_alias=AliasChoices("GOOGLE_CLOUD_LOCATION", "VERTEX_LOCATION"),
+        pattern=r"^[a-z][a-z0-9-]*$",
+    )
+    google_application_credentials: str = ""
     gemini_model: str = "gemini-3.6-flash"
     s3_endpoint: str = "http://localhost:9000"
     s3_bucket: str = "thinkbee"

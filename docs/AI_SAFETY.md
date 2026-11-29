@@ -32,7 +32,7 @@ class AIProvider(Protocol):
     def stream_answer(self, req: QuestionRequest) -> AsyncIterator[str]: ...
     async def generate_daily_briefing(self, req: BriefingRequest) -> BriefingResult: ...
 ```
-`GeminiProvider` implements it with the Google GenAI SDK and structured JSON output for every task. The server combines `prompts/ai_system_prompt.md` with exactly one versioned task prompt. Providers can be swapped by config.
+`GeminiProvider` uses the Google GenAI SDK on Vertex AI with Google Cloud Application Default Credentials and structured JSON output. Scan and follow-up prompts currently live in `providers/ai/gemini.py`; streaming yields a validated complete answer and daily briefing generation is not yet implemented. Moving to the versioned `prompts/` task files remains part of the unchecked AI core task. Provider interfaces remain replaceable.
 
 ## Post-check (server side, after every AI response)
 - Every result must validate against its schema in `docs/AI_PROMPTS.md`. One retry on invalid output, then return a safe fallback with a reason.

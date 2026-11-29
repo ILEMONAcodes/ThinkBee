@@ -7,6 +7,8 @@ Thumbs.db
 *.swp
 
 # Environment and secrets
+api/vertex-key.json
+api/vertex.json
 .env
 .env.*
 !.env.example

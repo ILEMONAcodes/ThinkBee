@@ -24,6 +24,30 @@ Tick tasks as they are finished. One task at a time. Frontend (FE) and backend (
 - [x] FE: app lock (PIN or biometrics where available)
 
 ## Phase 2: AI core
+- [x] BE: adapt structured output literals through the GenAI SDK so Vertex enforces the scan task enum
+- [x] BE: configure a supported Vertex model/region override after the `thinkbee1` smoke test returned HTTP 404 for Gemini 3.6 Flash in `us-central1`; verify live text and crop-photo output on Gemini 3.8 Flash in `global`
+- [x] BE: migrate Gemini requests to Vertex AI project `thinkbee1`, ADC/service account authentication, configurable model/location, regression tests and live smoke-test command
+
+Migration verification (2026-11-29): the official SDK is explicitly configured
+for Vertex AI, original model/prompts/contracts are preserved, and the local
+`.env` points to the supplied ignored credential JSON. Provider and scan failure
+regression checks are in `api/tests/test_vertex_ai.py` and
+`api/tests/test_scan_persistence.py`; live command and cloud setup are in
+`api/README.md`. Live text and supplied crop-photo checks now pass using the local
+`gemini-3.8-flash` / `global` override; the crop photo returns a valid
+`needs_clarification` result. The SDK converts task literals into supported enums
+without changing public schemas or prompts. No cloud IAM/billing configuration or
+live farmer data was modified. Final SDK checks: 64 tests pass
+(including 22 provider checks), 47 database tests skip; lint and strict types for
+changed Python code pass, and OpenAPI is unchanged. The local environment is
+Python 3.11; clean Python 3.12 dependency installation timed out. Full-project
+mypy remains blocked by the locally missing `arq` package. The credential JSON
+loads successfully and live generation confirms Vertex access to `thinkbee1`.
+The complete browser/S3/database scan flow still needs deployment verification.
+The isolated test Postgres remains
+on port 55449 because shutdown permission was declined; stop it when permitted:
+`/Applications/Postgres.app/Contents/Versions/18/bin/pg_ctl -D /private/tmp/thinkbee-vertex-pg stop -m fast`.
+
 - [ ] BE: `AIProvider` interface and Gemini implementation, structured scan output, prompt versioning
 - [x] BE: authenticated photo uploads, server-side EXIF stripping and resize, saved scan results and scan follow-ups
 - [ ] BE: assistant thread endpoint with streaming
