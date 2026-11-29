@@ -63,6 +63,12 @@ Background work: `arq` (Redis) workers for media processing, push delivery, dail
 
 ## AI layer
 
+Gemini runs on Vertex AI through `google-genai` initialized with `vertexai=True`
+and Google Cloud Application Default Credentials. Default project is `thinkbee1`,
+location `us-central1`, model `gemini-3.6-flash`; environment variables override all
+three. Credentials load from the configured `.env` JSON path or standard ADC; the
+SDK manages refresh. AI Studio API keys are no longer used. See `api/README.md`.
+
 `providers/ai/base.py` defines `AIProvider` with `analyze_scan`, `answer_question`, `stream_answer` and `generate_daily_briefing`. `gemini.py` implements it. Prompt text lives in `prompts/` and is versioned. Outputs are validated against Pydantic schemas; invalid output is retried once, then replaced by a safe server-owned fallback. A post-check enforces safety fields and deterministic weather rules (see `docs/AI_SAFETY.md`, `docs/AI_PROMPTS.md` and `docs/AI_WEATHER_INTEGRATION.md`). The app keeps working if the provider is down.
 
 ## Weather and location layer

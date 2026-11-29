@@ -62,4 +62,99 @@ The worker needs the same database settings as the API, Redis, and the backend-o
 
 An already-deleted Supabase user completes the job; arbitrary provider errors remain pending. Monitor overdue rows in `account_deletions` and fix configuration/provider issues if requests remain pending. Log only status/error codes, never profile data, keys or provider response bodies. The frontend must clear local data and its Supabase session after deletion is accepted. As later features add private data, extend `users/deletion_service.py` and its tests before enabling them.
 
-For photo checks, configure the API's private S3 bucket and credentials using `env/api.env.example`. Configure `GEMINI_API_KEY` and an available `GEMINI_MODEL` for analysis. The browser uploads to the API with its Supabase bearer session. The API re-encodes each photo before storage and keeps the scan record even if analysis is unavailable. The account deletion worker needs list and delete permission for scan photos.
+For photo checks, configure the API's private S3 bucket and credentials using `env/api.env.example`. Configure Vertex AI as described below. The browser uploads to the API with its Supabase bearer session. The API re-encodes each photo before storage and keeps the scan record even if analysis is unavailable. The account deletion worker needs list and delete permission for scan photos.
+
+## Gemini on Vertex AI
+
+The official `google-genai` SDK is initialized with `vertexai=True`, project
+`thinkbee1` and location `us-central1`. The SDK calls Vertex AI and owns ADC token
+refresh. AI Studio API keys and prepaid balances are not used. Existing prompts,
+`gemini-3.6-flash`, WebP image input, structured JSON validation, safety checks,
+one retry for invalid output, routes and response schemas are preserved. Streaming
+continues to yield a complete validated answer; daily briefing generation is not
+yet implemented. Audio input is not part of the current provider interface.
+
+Set these in `api/.env` or the deployment environment:
+
+```dotenv
+GOOGLE_CLOUD_PROJECT=thinkbee1
+GOOGLE_CLOUD_LOCATION=us-central1
+GOOGLE_APPLICATION_CREDENTIALS=./vertex-key.json
+GEMINI_MODEL=gemini-3.6-flash
+```
+
+The local credential file identifies service account
+`thinkbee-gemini-key@thinkbee1.iam.gserviceaccount.com`. Project comes from its
+`project_id`; the JSON has no model/location setting, so region defaults to
+`us-central1`. The private key stays in the JSON, never in `.env` or application
+logs. `vertex-key.json` and `vertex.json` are excluded from Git and Docker builds.
+Run the API and smoke command from `api/` so the relative credential path resolves.
+
+`GCP_PROJECT_ID` and `VERTEX_LOCATION` are supported aliases; `GOOGLE_CLOUD_*`
+names take precedence. Leave `GOOGLE_APPLICATION_CREDENTIALS` empty/unset to use
+local `gcloud auth application-default login`, workload identity, or an attached
+Google Cloud service account. Credential discovery runs off the async event loop;
+the SDK manages refresh and async generation. Remove obsolete `GEMINI_API_KEY`.
+
+For Render or another external host, mount the JSON as a secret file and set
+`GOOGLE_APPLICATION_CREDENTIALS` to its actual runtime path. Do not copy the JSON
+into the repository or image. Install dependencies using
+`pip install -c requirements.lock -e '.[dev]'`, then restart/redeploy the API.
+
+A Google Cloud administrator must ensure billing is active for `thinkbee1`,
+enable Vertex AI and grant the service account access:
+
+```sh
+gcloud services enable aiplatform.googleapis.com --project=thinkbee1
+gcloud projects add-iam-policy-binding thinkbee1 \
+  --member=serviceAccount:thinkbee-gemini-key@thinkbee1.iam.gserviceaccount.com \
+  --role=roles/aiplatform.user
+```
+
+For local user ADC instead of the JSON file, clear the credential-path setting:
+
+```sh
+gcloud auth application-default login
+gcloud auth application-default set-quota-project thinkbee1
+```
+
+The calling identity also needs `serviceusage.services.use` for quota/billing
+(for example via `roles/serviceusage.serviceUsageConsumer`).
+
+Run this single command from the repository root for a live structured response
+(incurs a small API usage charge):
+
+```sh
+(cd api && .venv/bin/python -m scripts.check_vertex_ai)
+```
+
+From `api/`, add `--photo ../web/public/photos/glossy-leaves.webp` to exercise the
+scan prompt and schema with a supplied normalized crop photo. The smoke command
+exits nonzero on auth, HTTP or schema failures, without printing credentials or
+provider response bodies. It does not write database records or upload to S3.
+
+The model remains unchanged as requested. Google documents that new/inactive
+Vertex projects are blocked from `gemini-3.6-flash` starting November 19, 2026:
+[Vertex model access notice](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-6-flash).
+If the smoke call returns 404, verify your project's model access and region;
+`GOOGLE_CLOUD_LOCATION=global` is supported when needed. Changing models requires
+an explicit config update. HTTP 403 requires checking API enablement and IAM.
+
+For `thinkbee1`, the live test of `gemini-3.6-flash` in `us-central1` returned
+HTTP 404. The local `.env` now overrides the original defaults with this supported
+Vertex model/region pair; set the same values in the deployment environment:
+
+```dotenv
+GOOGLE_CLOUD_LOCATION=global
+GEMINI_MODEL=gemini-3.8-flash
+```
+
+See [3.8 Flash model and region availability](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash).
+The code defaults and prompts remain unchanged; the override is configuration only.
+
+Verified live on November 29, 2026: the text smoke test passed structured JSON
+validation, and the supplied crop photo returned a valid `needs_clarification`
+scan result. The provider passes schemas through SDK `response_schema` so
+Pydantic single-value literals become Vertex-supported enums; public response
+schemas and server safety validation are unchanged. Restart the API after editing
+its environment; mirror the model/location override on the deployed service.

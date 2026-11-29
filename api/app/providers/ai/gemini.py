@@ -2,11 +2,11 @@
 
 import asyncio
 import re
-from base64 import b64encode
 from collections.abc import AsyncIterator
-from typing import Any, TypeVar
+from typing import TypeVar
 
-import httpx
+from google.auth.exceptions import GoogleAuthError
+from google.genai import types
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import get_settings
@@ -14,6 +14,7 @@ from app.modules.assistant.schemas import AnswerResult, QuestionRequest
 from app.modules.briefings.schemas import BriefingRequest, BriefingResult
 from app.modules.scans.schemas import ScanRequest, ScanResult
 from app.providers.ai.base import AIProvider
+from app.providers.ai.vertex_auth import create_vertex_client
 from app.providers.storage.scan_images import ScanPhotoStorage
 
 Result = TypeVar("Result", bound=BaseModel)
@@ -49,37 +50,37 @@ class GeminiProvider(AIProvider):
         self.storage = storage or ScanPhotoStorage()
 
     async def _generate(self, schema: type[Result], text: str, keys: list[str]) -> Result:
-        if not self.settings.gemini_api_key:
-            raise AnalysisUnavailable
+        try:
+            async with asyncio.timeout(10):
+                client = await asyncio.to_thread(create_vertex_client, self.settings)
+        except (GoogleAuthError, OSError, ValueError, TimeoutError) as exc:
+            raise AnalysisUnavailable from exc
         images = await asyncio.gather(*(self.storage.read(key) for key in keys))
-        parts: list[dict[str, Any]] = [{"text": text}]
+        parts = [types.Part.from_text(text=text)]
         parts.extend(
-            {"inlineData": {"mimeType": "image/webp", "data": b64encode(photo).decode("ascii")}}
+            types.Part.from_bytes(data=photo, mime_type="image/webp")
             for photo in images
         )
-        async with httpx.AsyncClient(timeout=httpx.Timeout(25, connect=5)) as client:
+        async with client.aio as async_client:
             for _ in range(2):
                 try:
-                    response = await client.post(
-                        "https://generativelanguage.googleapis.com/v1beta/models/"
-                        f"{self.settings.gemini_model}:generateContent",
-                        headers={"x-goog-api-key": self.settings.gemini_api_key},
-                        json={
-                            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
-                            "contents": [{"parts": parts}],
-                            "generationConfig": {
-                                "temperature": 0.2,
-                                "responseMimeType": "application/json",
-                                "responseJsonSchema": schema.model_json_schema(),
-                            },
-                        },
-                    )
-                    response.raise_for_status()
-                    content = response.json()["candidates"][0]["content"]["parts"]
-                    output = "".join(
-                        part.get("text", "") for part in content if not part.get("thought")
-                    )
-                    result = schema.model_validate_json(output)
+                    try:
+                        response = await async_client.models.generate_content(
+                            model=self.settings.gemini_model,
+                            contents=[types.Content(role="user", parts=parts)],
+                            config=types.GenerateContentConfig(
+                                system_instruction=SYSTEM_PROMPT,
+                                temperature=0.2,
+                                response_mime_type="application/json",
+                                # SDK converts Pydantic's const literals to Vertex enums.
+                                response_schema=schema.model_json_schema(),
+                            ),
+                        )
+                    except Exception as exc:
+                        # SDK auth/HTTP transports have different exception hierarchies.
+                        # Keep all failures at this external-call boundary unavailable.
+                        raise AnalysisUnavailable from exc
+                    result = schema.model_validate_json(response.text or "")
                     if UNSAFE_CLAIMS.search(
                         result.model_dump_json(
                             exclude={
@@ -94,8 +95,6 @@ class GeminiProvider(AIProvider):
                     return result
                 except (ValidationError, KeyError, IndexError, TypeError, ValueError):
                     continue
-                except httpx.HTTPError as exc:
-                    raise AnalysisUnavailable from exc
         raise AnalysisUnavailable
 
     async def analyze_scan(self, req: ScanRequest) -> ScanResult:

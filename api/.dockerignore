@@ -5,6 +5,8 @@ __pycache__
 .venv
 tests
 .env
+vertex-key.json
+vertex.json
 .env.*
 !.env.example
 *.egg-info

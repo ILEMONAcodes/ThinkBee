@@ -8,6 +8,7 @@ from app.core.config import Settings
 from app.modules.scans.router import get_scan_service
 from app.modules.scans.service import ScanService
 from app.providers.ai import MockAIProvider
+from app.providers.ai.gemini import AnalysisUnavailable
 from app.providers.storage.scan_images import ScanPhotoStorage
 from tests.conftest import AccountClients
 
@@ -67,9 +68,10 @@ async def test_authenticated_photo_and_scan_can_be_saved_and_retrieved(
 async def test_failed_analysis_leaves_a_retrievable_scan(
     account_clients: AccountClients, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(
-        "app.providers.ai.gemini.get_settings", lambda: Settings(_env_file=None, gemini_api_key="")
-    )
+    def unavailable_credentials(settings: Settings) -> None:
+        raise AnalysisUnavailable
+
+    monkeypatch.setattr("app.providers.ai.gemini.create_vertex_client", unavailable_credentials)
     owner = account_clients.owner
     user = UUID((await owner.get("/api/v1/me")).json()["id"])
     response = await owner.post(
