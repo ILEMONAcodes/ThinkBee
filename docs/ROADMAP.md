@@ -22,8 +22,44 @@ Tick tasks as they are finished. One task at a time. Frontend (FE) and backend (
 - [x] FE: PWA manifest, service worker, offline page, install prompt
 - [x] FE: prevent reconnect reloads from interrupting offline fallback navigation; recover through cached Home
 - [x] FE: app lock (PIN or biometrics where available)
+- [x] FE: install Playwright's clock before app startup and check idle expiry separately from persisted-page restoration
+
+App-lock browser test follow-up (2026-11-29): CI failed idle-expiry assertions
+before the separate persisted-page check. Install Playwright's clock before
+navigation and pause it after unlock so deadline advancement has no real-time
+drift. Reset activity with a key press, which does not initiate a page scroll;
+keep restored-page locking in its own test with hidden/inert content assertions.
+Lifecycle unit cases cover deadline resets from pointer, keyboard and scroll
+activity, including locking exactly at expiry. Production lock logic and timeouts
+are unchanged. Verify with a fresh production build using CI environment values,
+the complete browser matrix, unit tests, lint, types and the Home bundle budget.
 
 ## Phase 2: AI core
+- [x] BE: preserve application loggers when Alembic configures logging so upload failure logs remain available after migrations
+
+CI logging follow-up (2026-11-29): Alembic's default `fileConfig()` disabled the
+already-imported scan router logger during database tests. Pass
+`disable_existing_loggers=False`; keep the upload failure warning and its privacy
+assertions intact. The new regression runs the actual Alembic environment in SQL
+generation mode, without a database connection, and fails before this change.
+Validation: all 119 tests pass with isolated PostgreSQL integration tests enabled
+and no skips; lint and strict types for changed Python code pass. Tests ran in
+the existing local Python 3.11 environment; CI provides Python 3.12.
+
+- [x] BE: fix scan photo upload/read/account cleanup by explicitly closing boto3 clients; cover the upload route and storage failure paths
+
+Photo upload follow-up (2026-11-29): reproduced `/scans/photos` returning 503
+because boto3 S3 clients do not implement the context-manager protocol. Use
+`contextlib.closing` for upload/read/deletion and log only the exception class on
+upload failures. Seven regression cases failed before the fix and pass afterward.
+Live verification through the local upload route with real configured private
+storage and Vertex AI passed: HTTP 201, stored photo read, validated `completed`
+scan result, and direct deletion of the temporary test photo. Authentication was
+overridden only inside that local probe with an ephemeral test UUID; no farmer
+account or database record was changed. Deploy the API fix to Render before
+retesting the hosted browser flow. Lint and strict types for changed code pass;
+71 tests pass and 47 database tests skip in the current local environment.
+
 - [x] BE: adapt structured output literals through the GenAI SDK so Vertex enforces the scan task enum
 - [x] BE: configure a supported Vertex model/region override after the `thinkbee1` smoke test returned HTTP 404 for Gemini 3.6 Flash in `us-central1`; verify live text and crop-photo output on Gemini 3.8 Flash in `global`
 - [x] BE: migrate Gemini requests to Vertex AI project `thinkbee1`, ADC/service account authentication, configurable model/location, regression tests and live smoke-test command

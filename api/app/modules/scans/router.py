@@ -1,5 +1,6 @@
 """Scan router."""
 
+import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -16,6 +17,7 @@ from app.providers.ai import GeminiProvider
 from app.providers.storage.scan_images import InvalidScanPhoto, ScanPhotoStorage, owns_scan_photo
 
 router = APIRouter(prefix="/scans", tags=["scans"])
+logger = logging.getLogger(__name__)
 
 
 def get_scan_service() -> ScanService:
@@ -54,6 +56,7 @@ async def upload_scan_photo(
     except InvalidScanPhoto as exc:
         raise HTTPException(status_code=415, detail="Unsupported photo") from exc
     except Exception as exc:
+        logger.warning("Scan photo upload failed (%s)", type(exc).__name__)
         raise HTTPException(status_code=503, detail="Photo storage unavailable") from exc
 
 

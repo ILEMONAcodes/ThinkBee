@@ -34,3 +34,16 @@ it("checks elapsed time before a first tap can extend an idle session after time
   window.dispatchEvent(new Event("pointerdown"));
   expect(useAppLock.getState().status).toBe("locked");
 });
+
+it.each(["pointerdown", "keydown", "scroll"])("resets the idle deadline on %s and locks when it expires", (event) => {
+  writeLock(record);
+  stop = startLockLifecycle();
+  setLockState("unlocked", record);
+  vi.advanceTimersByTime(appLockConfig.idleMs - 60_000);
+  window.dispatchEvent(new Event(event));
+  vi.advanceTimersByTime(appLockConfig.idleMs - 1_000);
+  expect(useAppLock.getState().status).toBe("unlocked");
+  vi.advanceTimersByTime(1_000);
+  expect(useAppLock.getState().status).toBe("locked");
+  expect(document.documentElement.hasAttribute("data-app-lock")).toBe(true);
+});
