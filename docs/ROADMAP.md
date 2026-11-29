@@ -35,6 +35,18 @@ are unchanged. Verify with a fresh production build using CI environment values,
 the complete browser matrix, unit tests, lint, types and the Home bundle budget.
 
 ## Phase 2: AI core
+- [x] BE: align Vertex defaults/examples with the verified Gemini 3.8 Flash global configuration, document Render's mounted secret path and preserve safe failure diagnostics
+
+Render follow-up (2026-11-29): production logs show photo uploads succeed, then
+analysis fails. Defaults now match the locally verified model/location instead
+of the pair that returned HTTP 404. Failure logs distinguish credentials,
+provider status, invalid output and unsafe output without logging private
+provider messages. Render must use `/etc/secrets/vertex-key.json` and replace
+any explicit stale model/location variables, then deploy and create a new scan.
+Hosted success remains unverified; existing failed scans do not rerun on GET.
+Validation: 120 API tests pass with isolated PostgreSQL enabled and no skips;
+lint, strict types for changed Python code and the unchanged OpenAPI check pass.
+
 - [x] BE: preserve application loggers when Alembic configures logging so upload failure logs remain available after migrations
 
 CI logging follow-up (2026-11-29): Alembic's default `fileConfig()` disabled the

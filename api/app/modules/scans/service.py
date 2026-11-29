@@ -12,7 +12,7 @@ from app.db.models import Scan, ScanImage
 from app.modules.farms.models import Farm, FarmUnit
 from app.modules.scans.schemas import ScanRequest, ScanResponse
 from app.providers.ai.base import AIProvider
-from app.providers.ai.gemini import PROMPT_VERSION
+from app.providers.ai.gemini import PROMPT_VERSION, AnalysisUnavailable
 from app.providers.storage.scan_images import owns_scan_photo
 
 logger = logging.getLogger(__name__)
@@ -68,7 +68,15 @@ class ScanService:
             scan.status = "failed" if result.status == "unavailable" else "done"
             scan.result = result.model_dump(mode="json") if scan.status == "done" else None
         except Exception as exc:
-            logger.warning("Scan analysis failed (%s)", type(exc).__name__)
+            if isinstance(exc, AnalysisUnavailable):
+                logger.warning(
+                    "Scan analysis failed (reason=%s; provider_status=%s; cause=%s)",
+                    exc.reason,
+                    exc.provider_status,
+                    type(exc.__cause__ or exc).__name__,
+                )
+            else:
+                logger.warning("Scan analysis failed (%s)", type(exc).__name__)
             scan.status = "failed"
 
         response = ScanResponse(id=scan.id, status=scan.status)

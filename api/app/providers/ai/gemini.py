@@ -3,10 +3,10 @@
 import asyncio
 import re
 from collections.abc import AsyncIterator
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 from google.auth.exceptions import GoogleAuthError
-from google.genai import types
+from google.genai import errors, types
 from pydantic import BaseModel, ValidationError
 
 from app.core.config import get_settings
@@ -43,6 +43,21 @@ UNSAFE_CLAIMS = re.compile(
 class AnalysisUnavailable(Exception):
     """Photo analysis could not produce usable guidance."""
 
+    def __init__(
+        self,
+        reason: Literal[
+            "unavailable",
+            "credentials_unavailable",
+            "provider_unavailable",
+            "invalid_output",
+            "unsafe_output",
+        ] = "unavailable",
+        provider_status: int | None = None,
+    ) -> None:
+        super().__init__(reason)
+        self.reason = reason
+        self.provider_status = provider_status
+
 
 class GeminiProvider(AIProvider):
     def __init__(self, storage: ScanPhotoStorage | None = None) -> None:
@@ -54,13 +69,11 @@ class GeminiProvider(AIProvider):
             async with asyncio.timeout(10):
                 client = await asyncio.to_thread(create_vertex_client, self.settings)
         except (GoogleAuthError, OSError, ValueError, TimeoutError) as exc:
-            raise AnalysisUnavailable from exc
+            raise AnalysisUnavailable("credentials_unavailable") from exc
         images = await asyncio.gather(*(self.storage.read(key) for key in keys))
         parts = [types.Part.from_text(text=text)]
-        parts.extend(
-            types.Part.from_bytes(data=photo, mime_type="image/webp")
-            for photo in images
-        )
+        parts.extend(types.Part.from_bytes(data=photo, mime_type="image/webp") for photo in images)
+        failure_reason: Literal["invalid_output", "unsafe_output"] = "invalid_output"
         async with client.aio as async_client:
             for _ in range(2):
                 try:
@@ -79,7 +92,12 @@ class GeminiProvider(AIProvider):
                     except Exception as exc:
                         # SDK auth/HTTP transports have different exception hierarchies.
                         # Keep all failures at this external-call boundary unavailable.
-                        raise AnalysisUnavailable from exc
+                        raise AnalysisUnavailable(
+                            "credentials_unavailable"
+                            if isinstance(exc, GoogleAuthError)
+                            else "provider_unavailable",
+                            exc.code if isinstance(exc, errors.APIError) else None,
+                        ) from exc
                     result = schema.model_validate_json(response.text or "")
                     if UNSAFE_CLAIMS.search(
                         result.model_dump_json(
@@ -91,11 +109,13 @@ class GeminiProvider(AIProvider):
                             }
                         )
                     ):
+                        failure_reason = "unsafe_output"
                         continue
                     return result
                 except (ValidationError, KeyError, IndexError, TypeError, ValueError):
+                    failure_reason = "invalid_output"
                     continue
-        raise AnalysisUnavailable
+        raise AnalysisUnavailable(failure_reason)
 
     async def analyze_scan(self, req: ScanRequest) -> ScanResult:
         result = await self._generate(

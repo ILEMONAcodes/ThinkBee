@@ -65,7 +65,7 @@ Background work: `arq` (Redis) workers for media processing, push delivery, dail
 
 Gemini runs on Vertex AI through `google-genai` initialized with `vertexai=True`
 and Google Cloud Application Default Credentials. Default project is `thinkbee1`,
-location `us-central1`, model `gemini-3.6-flash`; environment variables override all
+location `global`, model `gemini-3.8-flash`; environment variables override all
 three. Credentials load from the configured `.env` JSON path or standard ADC; the
 SDK manages refresh. AI Studio API keys are no longer used. See `api/README.md`.
 

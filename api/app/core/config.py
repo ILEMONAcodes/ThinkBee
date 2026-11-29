@@ -42,12 +42,12 @@ class Settings(BaseSettings):
         pattern=r"^[a-z][a-z0-9-]{4,61}[a-z0-9]$",
     )
     google_cloud_location: str = Field(
-        default="us-central1",
+        default="global",
         validation_alias=AliasChoices("GOOGLE_CLOUD_LOCATION", "VERTEX_LOCATION"),
         pattern=r"^[a-z][a-z0-9-]*$",
     )
     google_application_credentials: str = ""
-    gemini_model: str = "gemini-3.6-flash"
+    gemini_model: str = "gemini-3.8-flash"
     s3_endpoint: str = "http://localhost:9000"
     s3_bucket: str = "thinkbee"
     s3_access_key: str = ""

@@ -67,26 +67,26 @@ For photo checks, configure the API's private S3 bucket and credentials using `e
 ## Gemini on Vertex AI
 
 The official `google-genai` SDK is initialized with `vertexai=True`, project
-`thinkbee1` and location `us-central1`. The SDK calls Vertex AI and owns ADC token
+`thinkbee1` and location `global`. The SDK calls Vertex AI and owns ADC token
 refresh. AI Studio API keys and prepaid balances are not used. Existing prompts,
-`gemini-3.6-flash`, WebP image input, structured JSON validation, safety checks,
+WebP image input, structured JSON validation, safety checks,
 one retry for invalid output, routes and response schemas are preserved. Streaming
 continues to yield a complete validated answer; daily briefing generation is not
 yet implemented. Audio input is not part of the current provider interface.
 
-Set these in `api/.env` or the deployment environment:
+The default model is `gemini-3.8-flash`. Set these in your local `api/.env`:
 
 ```dotenv
 GOOGLE_CLOUD_PROJECT=thinkbee1
-GOOGLE_CLOUD_LOCATION=us-central1
+GOOGLE_CLOUD_LOCATION=global
 GOOGLE_APPLICATION_CREDENTIALS=./vertex-key.json
-GEMINI_MODEL=gemini-3.6-flash
+GEMINI_MODEL=gemini-3.8-flash
 ```
 
 The local credential file identifies service account
 `thinkbee-gemini-key@thinkbee1.iam.gserviceaccount.com`. Project comes from its
-`project_id`; the JSON has no model/location setting, so region defaults to
-`us-central1`. The private key stays in the JSON, never in `.env` or application
+`project_id`; the JSON has no model/location setting. The private key stays in
+the JSON, never in `.env` or application
 logs. `vertex-key.json` and `vertex.json` are excluded from Git and Docker builds.
 Run the API and smoke command from `api/` so the relative credential path resolves.
 
@@ -96,9 +96,24 @@ local `gcloud auth application-default login`, workload identity, or an attached
 Google Cloud service account. Credential discovery runs off the async event loop;
 the SDK manages refresh and async generation. Remove obsolete `GEMINI_API_KEY`.
 
-For Render or another external host, mount the JSON as a secret file and set
-`GOOGLE_APPLICATION_CREDENTIALS` to its actual runtime path. Do not copy the JSON
-into the repository or image. Install dependencies using
+For Render, add `vertex-key.json` under Environment → Secret Files. Set these
+exact Environment Variables, replacing any older model/location values:
+
+```dotenv
+GOOGLE_CLOUD_PROJECT=thinkbee1
+GOOGLE_CLOUD_LOCATION=global
+GOOGLE_APPLICATION_CREDENTIALS=/etc/secrets/vertex-key.json
+GEMINI_MODEL=gemini-3.8-flash
+```
+
+Render mounts [secret files](https://render.com/docs/configure-environment-variables#secret-files)
+at `/etc/secrets/<filename>`. Choose **Save and deploy**, wait until the service
+is live, then create a new scan. Existing failed scans do not rerun when opened.
+Explicit environment values override code defaults, so updating code alone will
+not replace an old `GEMINI_MODEL` or `GOOGLE_CLOUD_LOCATION` value.
+
+For other external hosts, use the secret file's actual runtime path. Do not copy
+the JSON into the repository or image. Install dependencies using
 `pip install -c requirements.lock -e '.[dev]'`, then restart/redeploy the API.
 
 A Google Cloud administrator must ensure billing is active for `thinkbee1`,
@@ -133,28 +148,30 @@ scan prompt and schema with a supplied normalized crop photo. The smoke command
 exits nonzero on auth, HTTP or schema failures, without printing credentials or
 provider response bodies. It does not write database records or upload to S3.
 
-The model remains unchanged as requested. Google documents that new/inactive
+Google documents that new/inactive
 Vertex projects are blocked from `gemini-3.6-flash` starting November 19, 2026:
 [Vertex model access notice](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-6-flash).
 If the smoke call returns 404, verify your project's model access and region;
-`GOOGLE_CLOUD_LOCATION=global` is supported when needed. Changing models requires
-an explicit config update. HTTP 403 requires checking API enablement and IAM.
+HTTP 403 requires checking API enablement and IAM.
 
 For `thinkbee1`, the live test of `gemini-3.6-flash` in `us-central1` returned
-HTTP 404. The local `.env` now overrides the original defaults with this supported
-Vertex model/region pair; set the same values in the deployment environment:
-
-```dotenv
-GOOGLE_CLOUD_LOCATION=global
-GEMINI_MODEL=gemini-3.8-flash
-```
+HTTP 404. Code defaults, examples and the local `.env` now use the supported
+`gemini-3.8-flash` / `global` pair shown above.
 
 See [3.8 Flash model and region availability](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/gemini/3-8-flash).
-The code defaults and prompts remain unchanged; the override is configuration only.
+Prompts and public response schemas remain unchanged.
+
+Scan failure logs include a controlled `reason`, `provider_status` and exception
+class. `credentials_unavailable` identifies credential discovery/refresh failure;
+`provider_unavailable` with status 404 points to model/location availability,
+while 403 calls for checking IAM/API enablement. `invalid_output` and
+`unsafe_output` mean generation returned unusable advice after one retry.
+Raw provider messages and credential contents are never logged.
 
 Verified live on November 29, 2026: the text smoke test passed structured JSON
 validation, and the supplied crop photo returned a valid `needs_clarification`
 scan result. The provider passes schemas through SDK `response_schema` so
 Pydantic single-value literals become Vertex-supported enums; public response
 schemas and server safety validation are unchanged. Restart the API after editing
-its environment; mirror the model/location override on the deployed service.
+its environment; mirror these settings on the deployed service. Local verification
+does not confirm hosted configuration or a successful hosted scan.
