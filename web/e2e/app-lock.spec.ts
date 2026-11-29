@@ -125,20 +125,28 @@ test("requires the current PIN to change or turn off the lock", async ({ page })
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 
-test("locks on idle expiry and a restored page", async ({ page }) => {
+test("locks on idle expiry after activity resets the deadline", async ({ page }) => {
+  // Install before navigation so the app's timers and Date share the same clock.
+  await page.clock.install();
   await seedAppLock(page);
   await page.goto("/me");
   await unlockApp(page);
-  await page.clock.install();
   await page.clock.fastForward("04:00");
   await page.getByRole("heading", { name: "App lock", exact: true }).click();
   await page.clock.fastForward("04:00");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.clock.fastForward("01:01");
   await expect(page.getByRole("dialog")).toBeVisible();
+});
+
+test("locks when a page is restored from the back-forward cache", async ({ page }) => {
+  await seedAppLock(page);
+  await page.goto("/me");
   await unlockApp(page);
   await page.evaluate(() => dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true })));
   await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.locator("#app-content")).toBeHidden();
+  expect(await page.locator("#app-content").evaluate((element) => element instanceof HTMLElement && element.inert)).toBe(true);
 });
 
 test("keeps PIN unlock usable on a slow connection with large text and reduced motion", async ({ page, context }, info) => {
