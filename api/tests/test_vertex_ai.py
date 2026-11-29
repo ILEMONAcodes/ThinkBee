@@ -33,11 +33,11 @@ def isolated_settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     vertex_auth._credentials.cache_clear()
 
 
-def test_defaults_preserve_model_and_requested_region() -> None:
+def test_defaults_match_verified_vertex_model_and_region() -> None:
     settings = Settings(_env_file=None)
     assert settings.google_cloud_project == "thinkbee1"
-    assert settings.google_cloud_location == "us-central1"
-    assert settings.gemini_model == "gemini-3.6-flash"
+    assert settings.google_cloud_location == "global"
+    assert settings.gemini_model == "gemini-3.8-flash"
 
 
 def test_aliases_and_canonical_precedence(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -74,7 +74,7 @@ def test_sdk_explicitly_uses_vertex_adc_and_project(monkeypatch: pytest.MonkeyPa
     kwargs = build.call_args.kwargs
     assert kwargs["vertexai"] is True
     assert kwargs["project"] == "thinkbee1"
-    assert kwargs["location"] == "us-central1"
+    assert kwargs["location"] == "global"
     assert kwargs["credentials"] is credentials
     assert "api_key" not in kwargs
     assert kwargs["http_options"].api_version == "v1"
@@ -139,7 +139,7 @@ async def test_scan_preserves_payload_schema_and_safety(monkeypatch: pytest.Monk
     generate = AsyncMock(return_value=response(output.model_dump_json()))
     result = await provider(monkeypatch, generate).analyze_scan(req)
     kwargs = generate.call_args.kwargs
-    assert kwargs["model"] == "gemini-3.6-flash"
+    assert kwargs["model"] == "gemini-3.8-flash"
     assert kwargs["contents"][0].role == "user"
     image = kwargs["contents"][0].parts[1].inline_data
     assert image.mime_type == "image/webp"
@@ -165,8 +165,12 @@ async def test_invalid_or_unsafe_output_retried_once(
     text = "not json" if failure == "invalid_json" else output.model_dump_json()
     result = types.GenerateContentResponse() if failure == "empty_response" else response(text)
     generate = AsyncMock(return_value=result)
-    with pytest.raises(AnalysisUnavailable):
+    with pytest.raises(AnalysisUnavailable) as raised:
         await provider(monkeypatch, generate).analyze_scan(req)
+    assert raised.value.reason == (
+        "unsafe_output" if failure == "unsafe_claim" else "invalid_output"
+    )
+    assert raised.value.provider_status is None
     assert generate.await_count == 2
 
 
@@ -175,8 +179,10 @@ async def test_sdk_errors_keep_unavailable_contract(
     monkeypatch: pytest.MonkeyPatch, status: int
 ) -> None:
     generate = AsyncMock(side_effect=errors.APIError(status, {"error": {"message": "unavailable"}}))
-    with pytest.raises(AnalysisUnavailable):
+    with pytest.raises(AnalysisUnavailable) as raised:
         await provider(monkeypatch, generate).answer_question(QuestionRequest(text="Check leaves?"))
+    assert raised.value.reason == "provider_unavailable"
+    assert raised.value.provider_status == status
     assert generate.await_count == 1
 
 
@@ -194,8 +200,9 @@ async def test_authentication_failures_are_unavailable(
 ) -> None:
     ai = provider(monkeypatch, AsyncMock())
     monkeypatch.setattr(gemini, "create_vertex_client", Mock(side_effect=error))
-    with pytest.raises(AnalysisUnavailable):
+    with pytest.raises(AnalysisUnavailable) as raised:
         await ai.answer_question(QuestionRequest(text="Check leaves?"))
+    assert raised.value.reason == "credentials_unavailable"
 
 
 async def test_retry_recovers_valid_output(monkeypatch: pytest.MonkeyPatch) -> None:

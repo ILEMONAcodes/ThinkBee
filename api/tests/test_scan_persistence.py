@@ -1,11 +1,12 @@
 from io import BytesIO
+from typing import Literal
 from uuid import UUID, uuid4
 
 import pytest
 from PIL import Image
 
-from app.core.config import Settings
 from app.modules.scans.router import get_scan_service
+from app.modules.scans.schemas import ScanRequest, ScanResult
 from app.modules.scans.service import ScanService
 from app.providers.ai import MockAIProvider
 from app.providers.ai.gemini import AnalysisUnavailable
@@ -65,13 +66,25 @@ async def test_authenticated_photo_and_scan_can_be_saved_and_retrieved(
     assert [scan["id"] for scan in saved.json()] == [created.json()["id"]]
 
 
+@pytest.mark.parametrize(
+    "reason,provider_status",
+    [("credentials_unavailable", None), ("provider_unavailable", 404)],
+)
 async def test_failed_analysis_leaves_a_retrievable_scan(
-    account_clients: AccountClients, monkeypatch: pytest.MonkeyPatch
+    account_clients: AccountClients,
+    caplog: pytest.LogCaptureFixture,
+    reason: Literal["credentials_unavailable", "provider_unavailable"],
+    provider_status: int | None,
 ) -> None:
-    def unavailable_credentials(settings: Settings) -> None:
-        raise AnalysisUnavailable
+    class UnavailableAIProvider(MockAIProvider):
+        async def analyze_scan(self, req: ScanRequest) -> ScanResult:
+            raise AnalysisUnavailable(reason, provider_status) from RuntimeError(
+                "private provider details must not be logged"
+            )
 
-    monkeypatch.setattr("app.providers.ai.gemini.create_vertex_client", unavailable_credentials)
+    account_clients.app.dependency_overrides[get_scan_service] = lambda: ScanService(
+        UnavailableAIProvider()
+    )
     owner = account_clients.owner
     user = UUID((await owner.get("/api/v1/me")).json()["id"])
     response = await owner.post(
@@ -87,3 +100,5 @@ async def test_failed_analysis_leaves_a_retrievable_scan(
     scan = await owner.get(f"/api/v1/scans/{response.json()['id']}")
     assert scan.status_code == 200
     assert scan.json()["result"] is None
+    assert f"reason={reason}; provider_status={provider_status}; cause=RuntimeError" in caplog.text
+    assert "private provider details" not in caplog.text
