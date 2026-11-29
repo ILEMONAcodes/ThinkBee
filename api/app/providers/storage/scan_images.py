@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+from contextlib import closing
 from io import BytesIO
 from uuid import UUID, uuid4
 
@@ -61,7 +62,7 @@ class ScanPhotoStorage:
         self._put(key, output.getvalue())
 
     def _put(self, key: str, photo: bytes) -> None:
-        with self._client(get_settings()) as client:
+        with closing(self._client(get_settings())) as client:
             client.put_object(
                 Bucket=get_settings().s3_bucket,
                 Key=key,
@@ -73,7 +74,7 @@ class ScanPhotoStorage:
         return await asyncio.to_thread(self._read, key)
 
     def _read(self, key: str) -> bytes:
-        with self._client(get_settings()) as client:
+        with closing(self._client(get_settings())) as client:
             result = client.get_object(Bucket=get_settings().s3_bucket, Key=key)
             with result["Body"] as body:
                 photo: bytes = body.read(2_000_001)
@@ -87,7 +88,7 @@ class ScanPhotoStorage:
         await asyncio.to_thread(self._purge_account, user_id, settings)
 
     def _purge_account(self, user_id: UUID, settings: Settings) -> None:
-        with self._client(settings) as client:
+        with closing(self._client(settings)) as client:
             pages = client.get_paginator("list_objects_v2").paginate(
                 Bucket=settings.s3_bucket, Prefix=f"scans/{user_id}/"
             )

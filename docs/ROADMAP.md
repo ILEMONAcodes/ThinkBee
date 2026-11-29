@@ -24,6 +24,20 @@ Tick tasks as they are finished. One task at a time. Frontend (FE) and backend (
 - [x] FE: app lock (PIN or biometrics where available)
 
 ## Phase 2: AI core
+- [x] BE: fix scan photo upload/read/account cleanup by explicitly closing boto3 clients; cover the upload route and storage failure paths
+
+Photo upload follow-up (2026-11-29): reproduced `/scans/photos` returning 503
+because boto3 S3 clients do not implement the context-manager protocol. Use
+`contextlib.closing` for upload/read/deletion and log only the exception class on
+upload failures. Seven regression cases failed before the fix and pass afterward.
+Live verification through the local upload route with real configured private
+storage and Vertex AI passed: HTTP 201, stored photo read, validated `completed`
+scan result, and direct deletion of the temporary test photo. Authentication was
+overridden only inside that local probe with an ephemeral test UUID; no farmer
+account or database record was changed. Deploy the API fix to Render before
+retesting the hosted browser flow. Lint and strict types for changed code pass;
+71 tests pass and 47 database tests skip in the current local environment.
+
 - [x] BE: adapt structured output literals through the GenAI SDK so Vertex enforces the scan task enum
 - [x] BE: configure a supported Vertex model/region override after the `thinkbee1` smoke test returned HTTP 404 for Gemini 3.6 Flash in `us-central1`; verify live text and crop-photo output on Gemini 3.8 Flash in `global`
 - [x] BE: migrate Gemini requests to Vertex AI project `thinkbee1`, ADC/service account authentication, configurable model/location, regression tests and live smoke-test command
