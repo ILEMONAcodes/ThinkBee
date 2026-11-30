@@ -37,12 +37,13 @@ export function ConversationScreen(target: ConversationTarget) {
     </header>
     <div ref={log} role="log" aria-label={scanText("messages")} aria-live="polite" className="scan-chat-messages space-y-4">
       <JournalFeedback loading={chat.thread.isPending || (!!chat.thread.data && chat.messages.isPending)} error={chat.thread.isError || chat.messages.isError} retry={() => { void chat.thread.refetch(); void chat.messages.refetch(); }} />
-      {chat.before ? <button type="button" className="min-h-12 font-semibold text-link" onClick={() => chat.setBefore(undefined)}>{t("latest")}</button> : messages.length === 50 ? <button type="button" className="min-h-12 font-semibold text-link" onClick={() => chat.setBefore(messages[0].id)}>{t("earlier")}</button> : null}
-      {empty ? <div className="scan-chat-welcome text-center">
+      {chat.before ? <button type="button" className="min-h-12 font-semibold text-link" onClick={() => chat.setBefore(undefined)}>{t("latest")}</button> : null}
+      {messages.length === 50 ? <button type="button" className="min-h-12 font-semibold text-link" onClick={() => chat.setBefore(messages[0].id)}>{t("earlier")}</button> : null}
+      {chat.before && empty ? <p className="text-subtle">{t("noEarlier")}</p> : empty ? <div className="scan-chat-welcome text-center">
         <BrandMark kind="short" width={48} />
         <h2 className="mt-4 font-display text-2xl">{t(target.scanId ? "followUpTitle" : "welcomeTitle")}</h2>
         <p className="mt-2 max-w-xs text-subtle">{t(target.scanId ? "followUpBody" : "welcomeBody")}</p>
-        <div className="scan-chat-suggestions">{[1, 2, 3].map(index => <button type="button" key={index} onClick={() => chat.updateDraft(target.scanId ? scanText(`chatSuggestion${index}`) : t(`starter${index}`), chat.files)} className="min-h-12 max-w-full rounded-pill border border-line bg-raised px-4 py-3 text-sm">{target.scanId ? scanText(`chatSuggestion${index}`) : t(`starter${index}`)}</button>)}</div>
+        <div className="scan-chat-suggestions">{[1, 2, 3].map(index => <button type="button" key={index} disabled={!chat.draftReady} onClick={() => chat.updateDraft(target.scanId ? scanText(`chatSuggestion${index}`) : t(`starter${index}`), chat.files)} className="min-h-12 max-w-full rounded-pill border border-line bg-raised px-4 py-3 text-sm">{target.scanId ? scanText(`chatSuggestion${index}`) : t(`starter${index}`)}</button>)}</div>
       </div> : <ConversationMessages messages={messages} jobs={chat.jobs} owner={chat.owner} retrySaved={chat.retrySaved} />}
     </div>
     {chat.storageError ? <p role="alert" className="px-5 py-2 text-sm">{t("storageError")}</p> : null}

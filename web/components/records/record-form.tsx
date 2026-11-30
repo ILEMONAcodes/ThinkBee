@@ -70,7 +70,7 @@ export function RecordForm({ record, scan }: { record?: ApiSchema["RecordRespons
       notifyJournal(); void syncJournal(owner); router.push("/records");
     } catch { setError(true); setSaving(false); }
   })(event);
-  return <form onSubmit={save} className="space-y-5">
+  return <form onSubmit={save}><fieldset disabled={!ready || saving} className="space-y-5">
     <label className="block font-medium">{t("logTitle")}<input className="journal-field" maxLength={120} {...form.register("title")} /></label>
     <label className="block font-medium">{t("logType")}<select className="journal-field" {...form.register("type")}>{["observation", "inspection", "treatment", "planting", "harvest", "note"].map(type => <option key={type} value={type}>{t(`types.${type}`)}</option>)}</select></label>
     <label className="block font-medium">{t("occurred")}<input type="datetime-local" className="journal-field" {...form.register("occurred")} /></label>
@@ -82,5 +82,5 @@ export function RecordForm({ record, scan }: { record?: ApiSchema["RecordRespons
     {Object.keys(form.formState.errors).length ? <p role="alert">{t("checkForm")}</p> : null}
     {error ? <p role="alert">{t("storageError")}</p> : null}
     <div className="flex flex-wrap gap-3"><button disabled={!ready || saving} className="journal-action bg-accent text-on-accent disabled:opacity-50">{t(saving ? "saving" : "saveLog")}</button><Link className="journal-action border border-line text-link" href="/records">{t("back")}</Link></div>
-  </form>;
+  </fieldset></form>;
 }

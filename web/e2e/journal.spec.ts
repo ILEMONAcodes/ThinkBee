@@ -33,7 +33,11 @@ async function journalFixture(page: Page) {
     const match = path.match(/^\/assistant\/threads\/([^/]+)\/messages$/);
     if (match) {
       if (!threads.has(match[1])) return route.fulfill({ status: 404, headers, json: { detail: "Not found" } });
-      if (req.method() === "GET") return route.fulfill({ headers, json: messages.get(match[1]) || [] });
+      if (req.method() === "GET") {
+        const history = messages.get(match[1]) || [];
+        const end = url.searchParams.get("before") ? history.findIndex(message => message.id === url.searchParams.get("before")) : history.length;
+        return route.fulfill({ headers, json: history.slice(Math.max(0, end - 50), end) });
+      }
       requests++;
       if (failOnce) { failOnce = false; return route.fulfill({ status: 503, headers, json: { detail: "Unavailable" } }); }
       const body = req.postDataJSON(); const history = messages.get(match[1]) || [];
@@ -49,7 +53,7 @@ async function journalFixture(page: Page) {
     }
     return route.fulfill({ status: 404, headers, json: {} });
   });
-  return { scanId, records, fail: () => { failOnce = true; }, requests: () => requests };
+  return { seedHistory: (threadId: string) => { messages.set(threadId, Array.from({ length: 126 }, (_, index) => ({ id: crypto.randomUUID(), thread_id: threadId, role: index % 2 ? "assistant" as const : "user" as const, body: `Archived message ${index}`, client_id: crypto.randomUUID(), state: "sent" as const, attachments: null, safety: null, result: null, feedback: null, created_at: new Date(Date.parse(timestamp) + index * 1000).toISOString() }))); }, scanId, records, fail: () => { failOnce = true; }, requests: () => requests };
 }
 
 test("reopens a scan conversation from Records and retains its answer", async ({ page }, testInfo) => {
@@ -142,4 +146,23 @@ test("sign-out clears private journal snapshots and question drafts", async ({ p
   await page.getByRole("button", { name: "Discard drafts and sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   for (const store of ["snapshots", "jobs", "drafts"]) expect(await privateJournalCount(page, store)).toBe(0);
+});
+
+test("can reopen the start of a conversation with more than one hundred messages", async ({ page }) => {
+  const data = await journalFixture(page);
+  await page.goto("/ask");
+  await page.getByRole("button", { name: "New conversation", exact: true }).click();
+  await page.getByRole("textbox", { name: "Ask about your crops or bees…" }).fill("Start this conversation");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("Look at both sides of the leaf and note what changes.", { exact: true })).toBeVisible();
+  const threadId = new URL(page.url()).searchParams.get("threadId")!;
+  data.seedHistory(threadId);
+  await page.reload();
+  await expect(page.getByText("Archived message 125", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Earlier messages", exact: true }).click();
+  await expect(page.getByText("Archived message 75", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Earlier messages", exact: true }).click();
+  await expect(page.getByText("Archived message 0", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Latest messages", exact: true }).click();
+  await expect(page.getByText("Archived message 125", { exact: true })).toBeVisible();
 });

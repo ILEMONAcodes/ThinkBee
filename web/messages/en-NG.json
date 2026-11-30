@@ -698,6 +698,7 @@
     "viewConversations": "View saved conversations in Records",
     "questionPlaceholder": "Ask about your crops or bees…",
     "photoQuestion": "What visible signs should I check in these photos?",
-    "waitingAnswer": "Preparing your answer… Your question is saved on this device."
+    "waitingAnswer": "Preparing your answer… Your question is saved on this device.",
+    "noEarlier": "You’ve reached the start of this conversation."
   }
 }
