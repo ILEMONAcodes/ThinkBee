@@ -7,6 +7,7 @@ import type { ApiSchema } from "@/lib/api/client";
 import { useJournal, useJournalJobs } from "@/lib/hooks/use-journal";
 import { useIdentity } from "@/components/auth/account-provider";
 import { retryJournal } from "@/lib/journal/sync";
+import { LocalLogDrafts } from "./local-log-drafts";
 import { JournalFeedback } from "./journal-feedback";
 
 export function RecordsTimeline() {
@@ -24,6 +25,7 @@ export function RecordsTimeline() {
   const error = query.isError;
   const loading = query.isPending;
   return <>
+    <LocalLogDrafts />
     <JournalFeedback loading={loading} error={error} retry={() => { void query.refetch(); }} />
     {jobs.length ? <div className="mb-5 space-y-3">{jobs.map(job => <article key={job.id} className="rounded-md border border-dashed border-line p-4"><h2 className="font-semibold">{(job.body as ApiSchema["RecordCreate"]).title}</h2><p className="text-sm text-subtle">{t(job.state === "failed" ? "syncFailed" : "queued")}</p><button className="min-h-12 font-semibold text-link" onClick={() => owner && void retryJournal(job.id, owner)}>{t("retry")}</button></article>)}</div> : null}
     {!loading && !error && !rows.length ? <div className="rounded-lg border border-line bg-raised p-6"><h2 className="font-display text-2xl">{t("emptyTitle")}</h2><p className="mt-2 text-subtle">{t("emptyBody")}</p><Link href="/scan" className="mt-3 inline-flex min-h-12 items-center font-semibold text-link">{t("startScan")}</Link></div> : null}

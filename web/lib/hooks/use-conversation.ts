@@ -68,7 +68,7 @@ export function useConversation(target: ConversationTarget) {
     setText(nextText); setFiles(nextFiles);
     if (!owner || !draftReady) return;
     const generation = journalGeneration();
-    writes.current = writes.current.then(async () => { await saveJournalDraft({ key: draftKey, owner, text: nextText, files: nextFiles }, generation); }).catch(() => { setStorageError(true); });
+    writes.current = writes.current.then(async () => { await saveJournalDraft({ key: draftKey, owner, text: nextText, files: nextFiles, kind: "question", scanId: target.scanId, threadId: target.threadId, newThread: target.newThread }, generation); }).catch(() => { setStorageError(true); });
   }
   async function send(event: React.FormEvent) {
     event.preventDefault();

@@ -650,7 +650,7 @@
     },
     "older": "Older entries",
     "newer": "Newer entries",
-    "noConversations": "No conversations yet",
+    "noConversations": "No conversations saved to your account yet.",
     "conversationHint": "Ask a farming question or continue from a scan. Your conversations will be kept here.",
     "scanConversation": "Conversation about a scan",
     "generalConversation": "Crops and beekeeping",
@@ -699,6 +699,10 @@
     "questionPlaceholder": "Ask about your crops or bees…",
     "photoQuestion": "What visible signs should I check in these photos?",
     "waitingAnswer": "Preparing your answer… Your question is saved on this device.",
-    "noEarlier": "You’ve reached the start of this conversation."
+    "noEarlier": "You’ve reached the start of this conversation.",
+    "deviceConversations": "Questions on this device",
+    "draftQuestion": "Draft · not sent yet",
+    "logDrafts": "Field log drafts",
+    "draftLog": "Draft · needs your confirmation"
   }
 }

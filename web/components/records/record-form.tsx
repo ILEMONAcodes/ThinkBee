@@ -54,10 +54,10 @@ export function RecordForm({ record, scan }: { record?: ApiSchema["RecordRespons
     if (!ready || !owner) return;
     const unsubscribe = subscribe({ formState: { values: true }, callback: ({ values }) => {
       const generation = journalGeneration();
-      writes.current = writes.current.then(async () => { await saveJournalDraft({ key, owner, text: JSON.stringify(values) }, generation); }).catch(() => { setError(true); });
+      writes.current = writes.current.then(async () => { await saveJournalDraft({ key, owner, text: JSON.stringify(values), kind: "log", recordId: record?.id, scanId: scan?.id }, generation); }).catch(() => { setError(true); });
     } });
     return unsubscribe;
-  }, [ready, owner, key, subscribe]);
+  }, [ready, owner, key, subscribe, record?.id, scan?.id]);
   const save = (event: FormEvent) => form.handleSubmit(async value => {
     if (!owner) return;
     setSaving(true); setError(false);

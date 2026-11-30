@@ -60,6 +60,9 @@ client IDs deduplicate retries, failed generation waits for Retry, and local
 transactions reject writes from a cleared generation. Reactive saved history
 keeps queued questions/logs visible until their persisted replacements arrive.
 Sign-out confirmation covers unsynced logs/questions and cached history.
+Unsent general questions and unconfirmed field logs are listed as local drafts
+in Records, so returning to them does not depend on remembering a conversation
+URL. Earlier-message paging can reach the start of long conversations.
 Verification includes 112 web unit tests, lint/types, the production build and
 Home bundle budget, plus browser cases for restored history, offline questions,
 failed-answer retry, confirmed log sync and private journal clearing across all

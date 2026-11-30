@@ -108,6 +108,9 @@ test("saves a confirmed field log locally while offline and syncs it once", asyn
   await page.getByRole("button", { name: "Confirm and save log", exact: true }).click();
   await expect(page.getByText("Check the title, date and confirmation before saving.", { exact: true })).toBeVisible();
   expect(data.records).toHaveLength(0);
+  await page.goto("/records");
+  await page.getByRole("link", { name: /Observed the lower leaves.*Draft/s }).click();
+  await expect(title).toHaveValue("Observed the lower leaves");
   await context.setOffline(true);
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Confirm and save log", exact: true }).click();
@@ -165,4 +168,16 @@ test("can reopen the start of a conversation with more than one hundred messages
   await expect(page.getByText("Archived message 0", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Latest messages", exact: true }).click();
   await expect(page.getByText("Archived message 125", { exact: true })).toBeVisible();
+});
+
+test("finds an unsent general question in Records after leaving its screen", async ({ page }) => {
+  await journalFixture(page);
+  await page.goto("/ask");
+  await page.getByRole("button", { name: "New conversation", exact: true }).click();
+  await page.getByRole("textbox", { name: "Ask about your crops or bees…" }).fill("A question to return to later");
+  await expect.poll(() => privateJournalCount(page, "drafts")).toBe(1);
+  await page.goto("/records");
+  await page.getByRole("tab", { name: "AI conversations", exact: true }).click();
+  await page.getByRole("link", { name: /A question to return to later/ }).click();
+  await expect(page.getByRole("textbox", { name: "Ask about your crops or bees…" })).toHaveValue("A question to return to later");
 });

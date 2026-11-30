@@ -9,7 +9,7 @@ export type JournalJob = {
   recordId?: string; scanId?: string; threadId?: string; newThread?: ApiSchema["ThreadCreate"];
   files?: File[]; state: "queued" | "failed"; createdAt: string;
 };
-export type JournalDraft = { key: string; owner: string; text: string; files?: File[]; value?: ApiSchema["RecordCreate"] };
+export type JournalDraft = { kind?: "log" | "question"; recordId?: string; scanId?: string; threadId?: string; newThread?: ApiSchema["ThreadCreate"]; updatedAt?: string; key: string; owner: string; text: string; files?: File[]; value?: ApiSchema["RecordCreate"] };
 class JournalDatabase extends Dexie {
   snapshots!: EntityTable<Snapshot, "key">;
   jobs!: EntityTable<JournalJob, "id">;
@@ -66,7 +66,7 @@ export async function readPrivate<T>(owner: string, path: string): Promise<T> {
 export async function saveJournalDraft(draft: JournalDraft, expectedGeneration: number) {
   await journalDb.transaction("rw", journalDb.drafts, async () => {
     if (expectedGeneration !== generation) return;
-    await journalDb.drafts.put(draft);
+    await journalDb.drafts.put({ ...draft, updatedAt: new Date().toISOString() });
   });
 }
 export async function queueJournalJob(job: JournalJob, expectedGeneration: number, draftKey?: string) {
