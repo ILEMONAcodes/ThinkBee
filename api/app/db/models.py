@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
-from sqlalchemy import DateTime, ForeignKey, MetaData, String, func
+from sqlalchemy import DateTime, ForeignKey, MetaData, String, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
@@ -79,6 +79,15 @@ class ScanImage(Base, TimestampMixin):
 
 class AssistantThread(Base, TimestampMixin):
     __tablename__ = "assistant_threads"
+    __table_args__ = (
+        UniqueConstraint("user_id", "client_id", name="uq_assistant_threads_user_id_client_id"),
+    )
+
+    scan_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("scans.id", ondelete="CASCADE"), unique=True
+    )
+    client_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    title: Mapped[str | None] = mapped_column(String(120))
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
     user_id: Mapped[UUID] = mapped_column(
@@ -101,6 +110,15 @@ class AssistantThread(Base, TimestampMixin):
 
 class AssistantMessage(Base, TimestampMixin):
     __tablename__ = "assistant_messages"
+    __table_args__ = (
+        UniqueConstraint(
+            "thread_id", "client_id", "role", name="uq_assistant_messages_thread_id_client_id_role"
+        ),
+    )
+
+    client_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    state: Mapped[str] = mapped_column(String(16), default="sent", server_default="sent")
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB())
 
     id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True)
     thread_id: Mapped[UUID] = mapped_column(
@@ -110,7 +128,7 @@ class AssistantMessage(Base, TimestampMixin):
     )
     role: Mapped[str] = mapped_column(String(16), nullable=False)
     body: Mapped[str] = mapped_column(nullable=False)
-    attachments: Mapped[dict[str, Any] | None] = mapped_column(JSONB(), nullable=True)
+    attachments: Mapped[list[str] | None] = mapped_column(JSONB(), nullable=True)
     safety: Mapped[dict[str, Any] | None] = mapped_column(JSONB(), nullable=True)
     feedback: Mapped[str | None] = mapped_column(String(16), nullable=True)
 

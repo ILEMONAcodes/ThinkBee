@@ -15,6 +15,7 @@ import { ScanUploader } from "./components/ScanUploader";
 import { ScanResult } from "./components/ScanResult";
 import { ScanChat } from "./components/ScanChat";
 import "./scan-upload.css";
+import "./scan-chat.css";
 
 const topics = [
   {
@@ -171,10 +172,8 @@ function ScanPageContent() {
   if (view === "chat" && scanId) {
     return (
       <RequireAccount>
-        <main className="min-h-dvh bg-app px-5 pb-10 pt-[max(20px,env(safe-area-inset-top))] text-app-text md:px-10">
-          <div className="mx-auto max-w-3xl">
-            <ScanChat scanId={scanId} />
-          </div>
+        <main className="scan-chat-page bg-app text-app-text">
+          <ScanChat scanId={scanId} />
         </main>
       </RequireAccount>
     );

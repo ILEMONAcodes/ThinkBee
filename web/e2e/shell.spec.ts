@@ -26,7 +26,7 @@ test("navigation, target sizes and empty Home", async ({ page }, info) => {
   await expect(crops).toHaveAttribute("href", "/scan?subject=crop");
   await expect(main.getByRole("link", { name: "View Records" })).toHaveAttribute("href", "/records");
   await expect(main.getByRole("heading", { name: "Quick Actions" })).toBeVisible();
-  await expect(main.getByRole("link", { name: "Preview a Health Check" })).toHaveAttribute("href", "/scan");
+  await expect(main.getByRole("link", { name: "Start a scan", exact: true })).toHaveAttribute("href", "/scan");
   await expect(main.getByRole("link", { name: "Farm History & Logbook" })).toHaveAttribute("href", "/records");
   await expect(main.getByRole("link", { name: "Community & Peer Advice" })).toHaveAttribute("href", "/chats");
   await expect(main.getByRole("heading", { name: "Activity & History" })).toBeVisible();
@@ -69,8 +69,8 @@ test("navigation, target sizes and empty Home", async ({ page }, info) => {
   await page.getByRole("link", { name: "Back", exact: true }).click();
   await nav.getByRole("link", { name: "Records", exact: true }).click();
   await expect(page).toHaveURL(/\/records$/);
-  await expect(page.getByRole("heading", { name: "Records and reminders" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Preview a hive scan" })).toHaveAttribute("href", "/scan?subject=hive");
+  await expect(page.getByRole("heading", { name: "Records", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start a scan", exact: true }).first()).toHaveAttribute("href", "/scan");
   await page.screenshot({ path: info.outputPath("records.png"), animations: "disabled" });
   await expect(nav.getByRole("link", { name: "Records", exact: true })).toHaveAttribute("aria-current", "page");
   await nav.getByRole("link", { name: "Me", exact: true }).click();

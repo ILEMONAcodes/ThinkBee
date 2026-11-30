@@ -35,6 +35,51 @@ are unchanged. Verify with a fresh production build using CI environment values,
 the complete browser matrix, unit tests, lint, types and the Home bundle budget.
 
 ## Phase 2: AI core
+- [x] BE: persist one private conversation per scan, retain general AI history and structured safety output, add confirmed field logs and a combined dated timeline with retry IDs
+- [x] FE: connect Records history/logs and scan conversations, add Ask Think Bee on Home, preserve drafts and loaded history offline, and clear private journal data on sign-out
+
+Approved history work (2026-11-30): migration `20261130_0005` adds records,
+nullable unique scan/thread links, message retry IDs/states and structured answer
+storage. Older unlinked threads stay readable; their scan links are not inferred.
+One owner-filtered timeline pages scans and confirmed logs together. General AI
+uses Vertex with bounded saved conversation/scan context and optional owned
+farm/unit names; saved coordinates stay outside AI context. The original scan
+result remains unchanged. Reminders are a later task.
+Backend validation: all 126 PostgreSQL tests pass, including migration reversal,
+ownership, retry deduplication, failed-question persistence, combined pagination
+and account deletion; lint and strict types for changed Python code pass.
+Deployment requires `alembic upgrade head` before the new web client; the Docker
+image now includes `alembic.ini` so that command is available. Cloud migration
+and hosted generation have not been performed by this change.
+Records now loads a combined timeline and an AI conversations tab; Start a scan
+opens the subject selector. Field logs require explicit confirmation and retain
+links to original scan advice. Home links to general Ask Think Bee, with optional
+farm/unit selection; scan follow-ups reopen their linked private conversation.
+Account-scoped Dexie holds loaded detail, typed drafts and an outbox. Stable
+client IDs deduplicate retries, failed generation waits for Retry, and local
+transactions reject writes from a cleared generation. Reactive saved history
+keeps queued questions/logs visible until their persisted replacements arrive.
+Sign-out confirmation covers unsynced logs/questions and cached history.
+Unsent general questions and unconfirmed field logs are listed as local drafts
+in Records, so returning to them does not depend on remembering a conversation
+URL. Earlier-message paging can reach the start of long conversations.
+Verification includes 112 web unit tests, lint/types, the production build and
+Home bundle budget, plus browser cases for restored history, offline questions,
+failed-answer retry, confirmed log sync and private journal clearing across all
+four layout/theme variants. CI provides the final browser matrix results.
+
+- [x] FE: correct scan follow-up proportions with a viewport-sized mobile conversation, contained message scrolling, a shrinking text field and a bounded desktop panel
+
+Follow-up layout adjustment (2026-11-30): remove the page padding plus nested
+viewport-height mismatch and prevent the input's intrinsic width from pushing
+Send off-screen. Header, suggestion buttons and composer now share consistent
+spacing; the desktop panel has a 56rem maximum width. Keep the existing prompts,
+send/upload behavior and response handling. Production browser inspection passed
+at 320×480, 390×844 and 1440×900 in light/dark mode, plus 200% text sizing,
+suggestion selection, attachment-menu opening and draft retention on a failed
+send. All 112 unit tests, strict types and the production build pass; lint has
+no errors (existing warnings remain), and Home stays within its bundle budget.
+
 - [x] BE: align Vertex defaults/examples with the verified Gemini 3.8 Flash global configuration, document Render's mounted secret path and preserve safe failure diagnostics
 
 Render follow-up (2026-11-29): production logs show photo uploads succeed, then

@@ -213,6 +213,7 @@ Design every screen below in light and dark, mobile and desktop where noted (M =
 - Composer with attach photo, text field, send. No voice in the MVP.
 - Thinking state: honeycomb loader and "Thinking…".
 - Answer cards: the same safety blocks as scan results when advice involves treatment; thumbs up, thumbs down, copy, save to records, share to chat.
+- Reach this screen through Home’s Ask Think Bee shortcut or Records → AI conversations; Chats remains for people. General conversations have New conversation and return through saved history.
 - Suggested starters on an empty thread, written like questions a farmer asks ("Why are my bees leaving the hive in the evening?").
 - Context chip at the top showing which farm or hive the answer will use, tappable to change.
 
@@ -231,7 +232,7 @@ Design every screen below in light and dark, mobile and desktop where noted (M =
 - **Block person** confirmation.
 
 ### 8.6 Records (M, D)
-- Segmented: Timeline, Reminders.
+- Segmented: Timeline, AI conversations (approved 2026-11-30; reminders follow in a later task). Timeline includes automatic scan history and explicitly confirmed field logs. AI conversations reopens general discussions and links scan discussions back to their original result.
 - **Timeline**: grouped by month, per farm or hive filter chips. Entry card: type icon, title, date, small photo thumbnail, status (Draft, Saved). Drafts show a dashed outline and a "waiting to sync" marker.
 - **Entry detail**: photo, AI result summary (read-only), the farmer's notes (editable), related reminders.
 - **New entry** (manual log): type, date, note, photos.

@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { JournalSync } from "@/components/records/journal-sync";
 import { getSupabase } from "@/lib/auth/client";
 import { clearLockAfterSignOut } from "@/lib/app-lock/session";
 import { setLockState, useAppLock } from "@/lib/app-lock/state";
@@ -35,7 +36,7 @@ export function AccountProvider({ children }: Readonly<{ children: ReactNode }>)
     } catch (error) { queueMicrotask(() => { if (active) setIdentity({ owner: null, ready: true, error }); }); }
     return () => { active = false; unsubscribe(); query.clear(); };
   }, [query]);
-  return <IdentityContext.Provider value={identity}><QueryClientProvider client={query}>{children}</QueryClientProvider></IdentityContext.Provider>;
+  return <IdentityContext.Provider value={identity}><QueryClientProvider client={query}><JournalSync />{children}</QueryClientProvider></IdentityContext.Provider>;
 }
 
 export function useIdentity() { return useContext(IdentityContext); }

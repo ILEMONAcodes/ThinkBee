@@ -14,6 +14,7 @@ from app.modules.auth.router import router as auth_router
 from app.modules.briefings.router import router as briefings_router
 from app.modules.chat.router import router as chat_router
 from app.modules.farms.router import router as farms_router
+from app.modules.records.router import router as records_router
 from app.modules.scans.router import router as scans_router
 from app.modules.users.router import router as users_router
 
@@ -48,6 +49,7 @@ def create_app() -> FastAPI:
     application.include_router(auth_router, prefix="/api/v1")
     application.include_router(users_router, prefix="/api/v1")
     application.include_router(farms_router, prefix="/api/v1")
+    application.include_router(records_router, prefix="/api/v1")
     application.include_router(scans_router, prefix="/api/v1")
     application.include_router(assistant_router, prefix="/api/v1")
     application.include_router(briefings_router, prefix="/api/v1")

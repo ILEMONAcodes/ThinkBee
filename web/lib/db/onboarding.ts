@@ -52,6 +52,7 @@ export async function changeDraft(ownerId: string, update: (draft: SetupDraft) =
 
 export async function clearSetup(): Promise<void> {
   generation++;
+  await import("@/lib/journal/storage").then(({ clearJournal }) => clearJournal());
   await setupDb.transaction("rw", setupDb.setup, setupDb.chatOutbox, async () => {
     await setupDb.setup.clear();
     await setupDb.chatOutbox.clear();

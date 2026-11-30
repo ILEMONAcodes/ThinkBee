@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class QuestionRequest(BaseModel):
@@ -15,6 +15,7 @@ class QuestionRequest(BaseModel):
     unit_id: UUID | None = None
     image_keys: list[str] | None = None
     thread_id: UUID | None = None
+    client_id: UUID | None = None
 
 
 class AnswerResult(BaseModel):
@@ -50,29 +51,41 @@ class ThreadCreate(BaseModel):
 
     farm_id: UUID | None = None
     unit_id: UUID | None = None
+    client_id: UUID | None = None
 
 
 class ThreadResponse(BaseModel):
     """Thread response."""
 
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
+    title: str | None = None
+    scan_id: UUID | None = None
     user_id: UUID
     farm_id: UUID | None
     unit_id: UUID | None
     created_at: datetime
+    updated_at: datetime
 
 
 class MessageCreate(BaseModel):
     """Create a new message in a thread."""
 
-    text: str
+    text: str = Field(min_length=1, max_length=4000)
     image_keys: list[str] | None = None
+    client_id: UUID | None = None
 
 
 class MessageResponse(BaseModel):
     """Message response."""
 
+    model_config = ConfigDict(from_attributes=True)
+
     id: UUID
+    client_id: UUID | None = None
+    state: Literal["sent", "failed"] = "sent"
+    result: AnswerResult | None = None
     thread_id: UUID
     role: Literal["user", "assistant"]
     body: str

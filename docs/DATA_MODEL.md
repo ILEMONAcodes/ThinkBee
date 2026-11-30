@@ -14,14 +14,16 @@ PostgreSQL. UUID primary keys (v7). `created_at`, `updated_at` on every table. S
 - `farm_units`: id, farm_id, client_id (unique per farm), kind (hive, crop_block), name, details (jsonb: hive_type, crop, area_hectares)
 - `scans`: id, user_id, farm_id, unit_id, subject (hive, crop), status (queued, analysing, done, failed), result (jsonb, validated), prompt_version, model, created_at
 - `scan_images`: id, scan_id, storage_key, width, height
-- `assistant_threads`: id, user_id, farm_id, unit_id
-- `assistant_messages`: id, thread_id, role (user, assistant), body, attachments, safety (jsonb), feedback
-- `records`: id, user_id, farm_id, unit_id, type, title, note, occurred_at, source (manual, scan), scan_id, status (draft, saved), client_id (unique per user)
+- `assistant_threads`: id, user_id, farm_id, unit_id, scan_id (nullable unique FK to scans), client_id (unique per user), title
+- `assistant_messages`: id, thread_id, role (user, assistant), body, attachments, safety (jsonb, includes model/prompt version), feedback, client_id (unique per thread and role), state (sent, failed), result (nullable full validated AnswerResult JSON)
+- `records`: id, user_id, farm_id, unit_id, type, title, note, occurred_at, source (manual, scan), scan_id, status (saved; drafts are device-local until confirmation), client_id (unique per user)
 - `reminders`: id, user_id, farm_id, unit_id, type, title, due_at, repeat_rule, state (open, done, postponed, dismissed), client_id
 - `daily_briefings`: id, user_id, farm_id, local_date, status (ready, limited, unavailable), content (jsonb, validated), prompt_version, weather_observed_at, generated_at; unique `(user_id, farm_id, local_date)`
 - `predictive_alerts`: id, user_id, farm_id, kind, risk_level, evidence (jsonb), rule_version, forecast_start, forecast_end, expires_at, state (pending, sent, read, expired), created_at
 
 Normalized weather snapshots are cached in Redis rather than persisted as user history. A briefing stores only the weather observation timestamp and privacy-reduced evidence needed to explain its advice; it does not store exact live GPS coordinates.
+
+Scan threads are linked only for newly opened scan conversations. Legacy unlinked threads remain readable as general history; their scan association is not inferred. Migration `20261130_0005` adds these links and records without rewriting existing messages or scan results. All history remains private to its owner.
 
 ## Chat
 - `spaces`: id, kind (direct, group, community, topic_room), parent_space_id (for topic rooms), name, description, photo_key, visibility (public, private), posting_mode (everyone, admins_only), invite_code, rules_text, created_by, closed_at
