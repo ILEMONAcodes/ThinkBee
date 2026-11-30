@@ -47,6 +47,8 @@ class Settings(BaseSettings):
         pattern=r"^[a-z][a-z0-9-]*$",
     )
     google_application_credentials: str = ""
+    ai_history_messages: int = Field(default=20, ge=2, le=100)
+    ai_history_chars: int = Field(default=16000, ge=1000, le=100000)
     gemini_model: str = "gemini-3.8-flash"
     s3_endpoint: str = "http://localhost:9000"
     s3_bucket: str = "thinkbee"

@@ -133,12 +133,28 @@ class GeminiProvider(AIProvider):
     async def answer_question(self, req: QuestionRequest) -> AnswerResult:
         result = await self._generate(
             AnswerResult,
-            f"Address the farmer's follow-up using the supplied scan context: {req.text}",
+            f"Answer this farming or beekeeping question using only the supplied context: "
+            f"{req.text}",
             req.image_keys or [],
         )
         result.weather_summary = None
         if result.confidence == "low" and EXPERT_NOTICE not in result.warnings:
             result.warnings.append(EXPERT_NOTICE)
+        if LABEL_NOTICE not in result.warnings:
+            result.warnings.append(LABEL_NOTICE)
+        if re.search(
+            r"\b(treat(?:ment)?|apply|chemical|oxalic|formic)\b",
+            result.answer + " ".join(result.next_steps),
+            re.I,
+        ):
+            for notice in (
+                "This treatment can harm bees and other pollinators. "
+                "Apply only when bees are not foraging, away from flowering plants, "
+                "and follow the label.",
+                EXPERT_NOTICE,
+            ):
+                if notice not in result.warnings:
+                    result.warnings.append(notice)
         return result
 
     async def stream_answer(self, req: QuestionRequest) -> AsyncIterator[str]:

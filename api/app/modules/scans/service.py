@@ -4,7 +4,7 @@ import asyncio
 import logging
 from uuid import UUID, uuid4
 
-from sqlalchemy import select
+from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
@@ -117,9 +117,18 @@ class ScanService:
         limit: int = 50,
     ) -> list[Scan]:
         """List scans for a user."""
-        query = select(Scan).where(Scan.user_id == user_id).order_by(Scan.id)
+        query = (
+            select(Scan)
+            .where(Scan.user_id == user_id)
+            .order_by(Scan.created_at.desc(), Scan.id.desc())
+        )
         if cursor:
-            query = query.where(Scan.id > cursor)
+            anchor = await self.get_scan(db, cursor, user_id)
+            if anchor is None:
+                return []
+            query = query.where(
+                tuple_(Scan.created_at, Scan.id) < tuple_(anchor.created_at, anchor.id)
+            )
         query = query.limit(limit)
         result = await db.execute(query)
         return list(result.scalars().all())

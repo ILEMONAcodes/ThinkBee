@@ -8,13 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.db.session import get_session
-from app.modules.assistant.schemas import AnswerResult, QuestionRequest
+from app.modules.assistant.schemas import AnswerResult, QuestionRequest, ThreadResponse
 from app.modules.assistant.service import AssistantService
 from app.modules.auth.service import get_current_user_id
 from app.modules.scans.schemas import ScanDetail, ScanPhotoResponse, ScanRequest, ScanResponse
 from app.modules.scans.service import ScanService
 from app.providers.ai import GeminiProvider
-from app.providers.storage.scan_images import InvalidScanPhoto, ScanPhotoStorage, owns_scan_photo
+from app.providers.storage.scan_images import InvalidScanPhoto, ScanPhotoStorage
 
 router = APIRouter(prefix="/scans", tags=["scans"])
 logger = logging.getLogger(__name__)
@@ -115,52 +115,24 @@ async def chat_about_scan(
     if not scan:
         raise HTTPException(status_code=404, detail="Scan not found")
 
-    # Enhance the question with scan context
-    scan_context = ""
-    if scan.result:
-        result = scan.result
-        scan_context = "\n\nSCAN CONTEXT:\n"
-        scan_context += f"- Subject: {scan.subject}"
-        if scan.subject_type:
-            scan_context += f" ({scan.subject_type})"
-        scan_context += f"\n- Overall confidence: {result.get('overall_confidence', 'unknown')}"
-        if result.get("likely_causes"):
-            causes = [
-                f"{cause['name']} ({cause['confidence']} confidence)"
-                for cause in result["likely_causes"]
-            ]
-            scan_context += f"\n- Likely causes: {', '.join(causes)}"
-        if result.get("observations"):
-            scan_context += f"\n- Observations: {'; '.join(result['observations'])}"
-        if result.get("next_steps"):
-            scan_context += f"\n- Recommended next steps: {'; '.join(result['next_steps'])}"
-
-    if (
-        len(req.text) > 4000
-        or len(req.image_keys or []) > 5
-        or not all(owns_scan_photo(user_id, key) for key in req.image_keys or [])
-    ):
-        raise HTTPException(status_code=422, detail="Invalid follow-up")
-    farm_id = req.farm_id or scan.farm_id
-    unit_id = req.unit_id or scan.unit_id
     try:
-        await scan_service.validate_farm(db, user_id, farm_id, unit_id)
+        thread = await assistant_service.scan_thread(db, user_id, scan_id)
+        if req.thread_id is not None and req.thread_id != thread.id:
+            raise HTTPException(status_code=422, detail="Conversation does not belong to this scan")
+        return await assistant_service.send_message(db, thread.id, user_id, req)
     except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        raise HTTPException(status_code=404, detail="Conversation not found") from exc
 
-    enhanced_req = QuestionRequest(
-        text=f"{req.text}{scan_context}",
-        farm_id=farm_id,
-        unit_id=unit_id,
-        image_keys=req.image_keys,
-        thread_id=req.thread_id,
-    )
 
+@router.post("/{scan_id}/conversation", response_model=ThreadResponse)
+async def scan_conversation(
+    scan_id: UUID,
+    db: AsyncSession = Depends(get_session),
+    user_id: UUID = Depends(get_current_user_id),
+    service: AssistantService = Depends(get_assistant_service),
+) -> ThreadResponse:
+    """Open the single private conversation linked to a completed scan."""
     try:
-        answer = await assistant_service.send_message(db, req.thread_id, user_id, enhanced_req)
+        return await service.scan_thread(db, user_id, scan_id)
     except ValueError as exc:
-        raise HTTPException(status_code=404, detail="Thread not found") from exc
-    except Exception as exc:
-        raise HTTPException(status_code=503, detail="Photo guidance unavailable") from exc
-    await db.commit()
-    return answer
+        raise HTTPException(status_code=404, detail="Scan not found") from exc

@@ -35,6 +35,23 @@ are unchanged. Verify with a fresh production build using CI environment values,
 the complete browser matrix, unit tests, lint, types and the Home bundle budget.
 
 ## Phase 2: AI core
+- [x] BE: persist one private conversation per scan, retain general AI history and structured safety output, add confirmed field logs and a combined dated timeline with retry IDs
+- [ ] FE: connect Records history/logs and scan conversations, add Ask Think Bee on Home, preserve drafts and loaded history offline, and clear private journal data on sign-out
+
+Approved history work (2026-11-30): migration `20261130_0005` adds records,
+nullable unique scan/thread links, message retry IDs/states and structured answer
+storage. Older unlinked threads stay readable; their scan links are not inferred.
+One owner-filtered timeline pages scans and confirmed logs together. General AI
+uses Vertex with bounded saved conversation/scan context and optional owned
+farm/unit names; saved coordinates stay outside AI context. The original scan
+result remains unchanged. Reminders are a later task.
+Backend validation: all 126 PostgreSQL tests pass, including migration reversal,
+ownership, retry deduplication, failed-question persistence, combined pagination
+and account deletion; lint and strict types for changed Python code pass.
+Deployment requires `alembic upgrade head` before the new web client; the Docker
+image now includes `alembic.ini` so that command is available. Cloud migration
+and hosted generation have not been performed by this change.
+
 - [x] FE: correct scan follow-up proportions with a viewport-sized mobile conversation, contained message scrolling, a shrinking text field and a bounded desktop panel
 
 Follow-up layout adjustment (2026-11-30): remove the page padding plus nested

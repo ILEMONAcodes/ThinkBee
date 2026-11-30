@@ -71,11 +71,25 @@ Implemented farm operations are owner-only, including for admins. Missing and ot
 - `POST /uploads/presign` {purpose: scan|chat_image|chat_audio|avatar, content_type, bytes} -> {upload_url, key}
 - `POST /scans/photos` accepts one authenticated binary photo and returns a private, owner-scoped key. The API validates and normalizes the photo before storage.
 - `POST /scans` {subject, subject_type?, farm_id?, unit_id?, image_keys[], note?, client_id} -> 202 {id, status}. Retry using the same client ID.
-- `GET /scans/{id}` -> result when done. `GET /scans` paginated.
-- `POST /scans/{id}/chat` {text, image_keys?} asks a follow-up about the signed-in owner’s scan.
-- `POST /assistant/threads`, `GET /assistant/threads`
-- `POST /assistant/threads/{id}/messages` {text, image_keys?} -> SSE stream
-- `POST /assistant/messages/{id}/feedback` {value: up|down}
+- `GET /scans/{id}` -> stored result when done. `GET /scans?cursor={id}&limit=25` returns the owner’s scans, newest first by `(created_at,id)`; use the last item ID as the next cursor. Failed scans remain visible and opening one never reruns AI.
+- `POST /scans/{id}/conversation` opens or creates the single private thread for a completed scan (`ThreadResponse`). Ownership is checked; incomplete/failed scans return 409.
+- `POST /scans/{id}/chat` {text, image_keys?, client_id?, thread_id?} preserves the AnswerResult response and uses that scan’s thread; an unrelated thread ID is rejected.
+- `POST /assistant/threads` {farm_id?, unit_id?, client_id?} -> 201 ThreadResponse. With a client ID, the thread uses that UUID as its ID and retries return the same thread. Selected farm/unit must belong to the caller.
+- `GET /assistant/threads?cursor={id}&limit=25` -> owned threads, newest activity first, including `title`, nullable `scan_id`, and timestamps. Maximum page size is 50. `GET /assistant/threads/{id}` opens owned thread metadata.
+- `GET /assistant/threads/{id}/messages?before={messageId}&limit=50` returns the latest page in chronological order; `before` loads an earlier page. Each message includes `client_id`, `state` (sent/failed), and nullable `result` containing the complete AnswerResult including safety fields. Legacy messages retain available safety metadata.
+- `POST /assistant/threads/{id}/messages` {text, image_keys?, client_id?} -> AnswerResult JSON. Send the same client ID on retry: generation and message storage are deduplicated. Reusing an ID with different text/photos returns 409. Invalid/foreign photo references return 422. Provider failure returns 503 `ai_unavailable`, persists a failed user question and leaves it retryable. Successful replies retain structured confidence, next steps and warnings. The `/stream` variant emits a complete validated answer through SSE and also persists it.
+- Context contains the linked original scan and bounded recent sent messages plus the selected owned farm/unit name and kind. Exact saved farm coordinates are excluded. General conversations use Vertex AI, as scan follow-ups do.
+- `POST /assistant/messages/{id}/feedback?value=up|down` checks ownership and saves feedback.
+
+## Confirmed field logs
+
+- `GET /records/timeline?cursor={scan|log}:{id}&limit=25` -> TimelinePage `{items,next_cursor}`. Entries contain their original ScanDetail or RecordResponse, typed by `kind`. One owner-filtered feed sorts both scans and logs by date, kind and ID descending, with cursor pagination across the combined feed. It does not page the two sources separately.
+
+- `GET /records?cursor={id}&limit=25` -> owned confirmed logs ordered by `(occurred_at,id)` descending, maximum 50 per page. `GET /records/{id}` returns one owned log.
+- `POST /records` {client_id, title, note, type, occurred_at, farm_id?, unit_id?, scan_id?, confirmed:true} -> 201 RecordResponse. Type is observation, inspection, treatment, planting, harvest or note. Date must include a timezone. Confirmation is mandatory; draft editing happens locally. A source scan must be completed and owned. The server derives source (scan/manual) and status (saved); AI cannot set work done.
+- `PUT /records/{id}` confirms replacement editable fields with the same input shape; `DELETE /records/{id}` returns 204. Original scan advice remains immutable and linked. Foreign log IDs return 404.
+- Create retries use `(user_id,client_id)` and return the stored log. Field logs, scan threads and messages are purged through account deletion. Browser snapshots/drafts/outbox are account-scoped and cleared on sign-out.
+
 
 Scan result shape:
 ```json

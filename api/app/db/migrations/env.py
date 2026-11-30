@@ -10,6 +10,7 @@ from app.core.config import get_settings
 from app.db.models import Base
 from app.modules.chat.models import ChatMessage, ChatSpace, ChatSpaceMember  # noqa: F401 -- register tables
 from app.modules.farms.models import Farm, FarmUnit  # noqa: F401 -- register tables
+from app.modules.records.models import Record  # noqa: F401 -- register tables
 from app.modules.users.models import User  # noqa: F401 -- register tables for Alembic
 
 config = context.config

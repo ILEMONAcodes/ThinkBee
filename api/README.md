@@ -175,3 +175,17 @@ Pydantic single-value literals become Vertex-supported enums; public response
 schemas and server safety validation are unchanged. Restart the API after editing
 its environment; mirror these settings on the deployed service. Local verification
 does not confirm hosted configuration or a successful hosted scan.
+
+## Records and conversation deployment
+
+Run `alembic upgrade head` before deploying the new web client. Migration
+`20261130_0005` adds records, scan/thread links and message retry/result fields.
+Existing scans remain unchanged; older unlinked discussions are retained without
+guessing a scan association. Both general AI and scan follow-ups use the same
+Vertex configuration described above. Reminders are not implemented in this change.
+
+Question history uses `AI_HISTORY_MESSAGES` (default 20) and `AI_HISTORY_CHARS`
+(default 16000 per scan/context and recent conversation section). Provider failures
+persist a failed user question and return a safe 503; retry the same client ID.
+Never use application logs as the conversation store: private text/photos belong
+in authenticated history, and logs contain exception classes only.

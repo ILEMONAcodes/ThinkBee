@@ -10,6 +10,7 @@ from app.db.models import AssistantThread, Scan
 from app.modules.auth.admin import AuthDeletionUnavailable, delete_supabase_user
 from app.modules.chat.models import ChatMessage, ChatSpace, ChatSpaceMember
 from app.modules.farms.service import delete_owned_farms
+from app.modules.records.models import Record
 from app.modules.users.models import AccountDeletion, ChatProfile, User
 from app.modules.users.schemas import DeletionResponse
 from app.providers.storage.scan_images import ScanPhotoStorage
@@ -41,6 +42,7 @@ async def request_deletion(
             )
             await session.execute(delete(ChatMessage).where(ChatMessage.user_id == user.id))
             await session.execute(delete(ChatSpaceMember).where(ChatSpaceMember.user_id == user.id))
+            await session.execute(delete(Record).where(Record.user_id == user.id))
             await session.execute(delete(AssistantThread).where(AssistantThread.user_id == user.id))
             await session.execute(delete(Scan).where(Scan.user_id == user.id))
             await delete_owned_farms(session, user.id)
