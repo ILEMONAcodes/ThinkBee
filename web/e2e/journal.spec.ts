@@ -109,7 +109,7 @@ test("saves a confirmed field log locally while offline and syncs it once", asyn
   await expect(page.getByText("Check the title, date and confirmation before saving.", { exact: true })).toBeVisible();
   expect(data.records).toHaveLength(0);
   await page.goto("/records");
-  await page.getByRole("link", { name: /Observed the lower leaves.*Draft/s }).click();
+  await page.getByRole("link", { name: /Observed the lower leaves[\s\S]*Draft/ }).click();
   await expect(title).toHaveValue("Observed the lower leaves");
   await context.setOffline(true);
   await page.getByRole("checkbox").check();
