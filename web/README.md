@@ -24,7 +24,7 @@ npm run test:e2e
 
 The app shell uses floating navigation below 768px and an expandable, pinnable rail on larger screens. Scan and nested chat routes hide shell navigation. Appearance follows the device by default; choose a theme in Me or cycle it with the theme button. Theme and rail preferences persist locally and theme follows device changes while in system mode.
 
-Home currently shows empty sections; scans, records and chats are connected in later roadmap tasks. The Serwist worker precaches the shell and offline page, caches visited pages and bounded same-origin images, and keeps authenticated/API responses out of browser caches. Offline Home reload and the standalone fallback page are covered by browser tests.
+Home links to photo scans, Ask Think Bee, Records and community chat. Records loads saved scans, confirmed field logs, AI conversations and local drafts; private history uses account-scoped IndexedDB. Reminders and weather-based briefings remain roadmap work. The Serwist worker precaches the shell and offline page, caches visited pages and bounded same-origin images, and keeps authenticated/API responses out of browser caches. Offline Home reload and the standalone fallback page are covered by browser tests.
 
 Authentication uses `@supabase/supabase-js` for name/email/password registration, password sign-in and recovery. Pilot registration temporarily skips email confirmation and returns to sign-in with a success message. Supabase Confirm email must be off and `NEXT_PUBLIC_AUTH_REQUIRE_EMAIL_CONFIRMATION=false` must be used for the web build. See `lib/auth/README.md`; the browser receives only the Supabase URL and publishable key.
 
