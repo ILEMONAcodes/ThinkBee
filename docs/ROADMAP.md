@@ -35,6 +35,18 @@ are unchanged. Verify with a fresh production build using CI environment values,
 the complete browser matrix, unit tests, lint, types and the Home bundle budget.
 
 ## Phase 2: AI core
+- [x] FE: correct scan follow-up proportions with a viewport-sized mobile conversation, contained message scrolling, a shrinking text field and a bounded desktop panel
+
+Follow-up layout adjustment (2026-11-30): remove the page padding plus nested
+viewport-height mismatch and prevent the input's intrinsic width from pushing
+Send off-screen. Header, suggestion buttons and composer now share consistent
+spacing; the desktop panel has a 56rem maximum width. Keep the existing prompts,
+send/upload behavior and response handling. Production browser inspection passed
+at 320×480, 390×844 and 1440×900 in light/dark mode, plus 200% text sizing,
+suggestion selection, attachment-menu opening and draft retention on a failed
+send. All 112 unit tests, strict types and the production build pass; lint has
+no errors (existing warnings remain), and Home stays within its bundle budget.
+
 - [x] BE: align Vertex defaults/examples with the verified Gemini 3.8 Flash global configuration, document Render's mounted secret path and preserve safe failure diagnostics
 
 Render follow-up (2026-11-29): production logs show photo uploads succeed, then
