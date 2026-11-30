@@ -292,6 +292,8 @@ export async function mockOnboarding(page: Page, signedIn = true, withProfile = 
         space("farmers", "General Farmers", "Crops and fieldwork", "/photos/olive-foliage.webp"),
       ] } });
     }
+    if (apiPath === "/records/timeline") return route.fulfill({ headers, json: { items: [], next_cursor: null } });
+    if (apiPath === "/records" || apiPath === "/assistant/threads") return route.fulfill({ headers, json: [] });
     if (apiPath === "/me") return route.fulfill({ headers, json: user });
     if (apiPath === "/me/chat-profile") {
       if (request.method() === "PATCH") { state.profileWrites++; state.profile = { ...profile, ...request.postDataJSON() }; }

@@ -110,7 +110,7 @@ test("sign-out removes unsynced setup drafts from this device", async ({ page })
   await expect(page.getByText("Draft saved on this device.")).toBeVisible();
   await page.goto("/me");
   await page.getByRole("button", { name: "Sign out on this device" }).click();
-  await expect(page.getByText("Signing out removes unsynced setup drafts from this device.")).toBeVisible();
+  await expect(page.getByText("Signing out removes unsynced setup drafts, field logs and questions, plus cached history from this device. Synced information stays in your account.")).toBeVisible();
   await page.getByRole("button", { name: "Discard drafts and sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();

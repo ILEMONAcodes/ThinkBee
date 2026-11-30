@@ -71,6 +71,19 @@ SDK manages refresh. AI Studio API keys are no longer used. See `api/README.md`.
 
 `providers/ai/base.py` defines `AIProvider` with `analyze_scan`, `answer_question`, `stream_answer` and `generate_daily_briefing`. `gemini.py` implements it. Prompt text lives in `prompts/` and is versioned. Outputs are validated against Pydantic schemas; invalid output is retried once, then replaced by a safe server-owned fallback. A post-check enforces safety fields and deterministic weather rules (see `docs/AI_SAFETY.md`, `docs/AI_PROMPTS.md` and `docs/AI_WEATHER_INTEGRATION.md`). The app keeps working if the provider is down.
 
+Private history is served through owner-filtered scan/assistant/record APIs.
+A scan has at most one linked conversation, while general threads may select an
+owned farm/unit. Saved answers keep complete structured safety output. Confirmed
+field logs are separate from automatic scan/conversation history. A combined
+cursor feed pages scans and logs in date order.
+
+The web journal uses account-scoped Dexie snapshots, drafts and an outbox. Loaded
+entries can reopen offline; questions/logs are stored locally before sending,
+and retries keep the same client ID. React Query refreshes server data while
+reactive snapshots keep acknowledged writes visible. Sign-out clears private
+journal data, and generation guards prevent in-flight local writes from restoring
+cleared drafts. Reminders remain a separate phase.
+
 ## Weather and location layer
 
 `providers/weather/base.py` defines `WeatherProvider`; `open_meteo.py` implements it and a mock provider supplies tests/local development. The weather module resolves permitted live GPS, a saved private farm pin or State/LGA in that order. Redis caches normalized current conditions and 24–48 hour forecasts by truncated coordinate cell for a configurable one-to-two-hour TTL. Exact coordinates never enter AI prompts or logs. Deterministic rules decide unsafe hive/spraying windows and fungal-risk indicators before AI wording is generated.

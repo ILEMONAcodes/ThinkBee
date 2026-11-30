@@ -4,12 +4,15 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useIdentity } from "@/components/auth/account-provider";
-import { apiRequest, type ApiSchema } from "@/lib/api/client";
+import { type ApiSchema } from "@/lib/api/client";
 import { CaretDown, WarningCircle, CheckCircle, Warning, Shield, Users, BookOpen, ArrowSquareOut, WarningOctagon } from "@phosphor-icons/react/dist/ssr";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { BrandLoader } from "@/components/ui/brand-loader";
+
+import { readPrivate } from "@/lib/journal/storage";
+import { ScanRecordActions } from "@/components/records/scan-record-actions";
 
 interface ScanResultProps {
   scanId: string;
@@ -35,7 +38,7 @@ export function ScanResult({ scanId }: ScanResultProps) {
   const query = useQuery({
     queryKey: ["scan", owner, scanId],
     enabled: !!owner,
-    queryFn: () => apiRequest<ApiSchema["ScanDetail"]>(`/scans/${encodeURIComponent(scanId)}`, owner!),
+    queryFn: () => readPrivate<ApiSchema["ScanDetail"]>(owner!, `/scans/${encodeURIComponent(scanId)}`),
     refetchInterval: ({ state: { data } }) =>
       data?.status === "analysing" || data?.status === "queued" ? 2000 : false,
   });
@@ -91,33 +94,10 @@ export function ScanResult({ scanId }: ScanResultProps) {
     );
   }
 
-  if (result.status === "needs_clarification") {
-    return (
-      <div className="space-y-6">
-        <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/30 p-5">
-          <div className="flex gap-3">
-            <WarningOctagon size={28} className="text-amber-500 shrink-0 mt-0.5" aria-hidden="true" />
-            <div>
-              <h3 className="font-display text-lg text-amber-700 dark:text-amber-300">{t("needsClarificationTitle")}</h3>
-              <p className="mt-1 text-sm text-amber-600 dark:text-amber-400">{t("needsClarificationBody")}</p>
-            </div>
-          </div>
-          {result.follow_up_questions.length > 0 && (
-            <div className="mt-4 space-y-2">
-              <p className="text-sm font-medium text-amber-700 dark:text-amber-300">{t("questionsForYou")}</p>
-              {result.follow_up_questions.map((q, i) => (
-                <p key={i} className="text-sm text-amber-600 dark:text-amber-400">• {q}</p>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    );
-  }
-
   // Completed result
   return (
     <div className="space-y-6">
+      {result.status === "needs_clarification" ? <div className="rounded-lg border border-line bg-raised p-5"><h2 className="font-display text-xl">{t("needsClarificationTitle")}</h2><p className="mt-2 text-subtle">{t("needsClarificationBody")}</p></div> : null}
       {/* Header */}
       <div className="rounded-2xl border border-line bg-raised p-5">
         <div className="flex items-start gap-4">
@@ -255,6 +235,7 @@ export function ScanResult({ scanId }: ScanResultProps) {
             {result.follow_up_questions.map((q, i) => (
               <button
                 key={i}
+                onClick={() => router.push(`/scan?scanId=${encodeURIComponent(scanId)}&chat=true`)}
                 type="button"
                 className="w-full text-left rounded-xl border border-line bg-raised p-4 hover:border-link hover:bg-sunken transition-colors"
               >
@@ -296,21 +277,7 @@ export function ScanResult({ scanId }: ScanResultProps) {
         </p>
       </div>
 
-      {/* Action Buttons */}
-      <div className="flex flex-col sm:flex-row gap-3 pt-2">
-        <button
-          onClick={() => router.push(`/scan?scanId=${encodeURIComponent(scanId)}&chat=true`)}
-          className="flex-1 min-h-12 rounded-xl bg-accent text-on-accent font-semibold hover:bg-accent-press"
-        >
-          {t("chatAboutThis")}
-        </button>
-        <button
-          onClick={() => router.push("/scan")}
-          className="flex-1 min-h-12 rounded-xl border border-line bg-raised font-semibold text-text hover:bg-sunken"
-        >
-          {t("newScan")}
-        </button>
-      </div>
+      <ScanRecordActions scanId={scanId} />
 
       {/* Disclaimer */}
       <p className="text-xs text-muted text-center">

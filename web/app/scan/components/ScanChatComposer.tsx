@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { BrandMark } from "@/components/ui/brand-mark";
 
 interface ScanChatComposerProps {
+  placeholder?: string;
   newMessage: string;
   attachedImages: File[];
   isSending: boolean;
@@ -16,7 +17,7 @@ interface ScanChatComposerProps {
 }
 
 export function ScanChatComposer({
-  newMessage, attachedImages, isSending, onMessageChange, onImagesChange, onSend,
+  newMessage, attachedImages, isSending, onMessageChange, onImagesChange, onSend, placeholder,
 }: ScanChatComposerProps) {
   const t = useTranslations("Scan");
   const [showAttachMenu, setShowAttachMenu] = useState(false);
@@ -67,10 +68,11 @@ export function ScanChatComposer({
         </button>
         <input
           type="text"
+          maxLength={4000}
           value={newMessage}
           onChange={(e) => onMessageChange(e.target.value)}
-          placeholder={t("messagePlaceholder")}
-          aria-label={t("messagePlaceholder")}
+          placeholder={placeholder || t("messagePlaceholder")}
+          aria-label={placeholder || t("messagePlaceholder")}
           className="w-full min-w-0 min-h-12 rounded-pill border border-line bg-sunken px-4 py-2 text-text placeholder:text-muted focus:border-link focus:outline-none"
           disabled={isSending}
           autoComplete="off"

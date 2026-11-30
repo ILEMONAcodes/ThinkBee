@@ -48,12 +48,18 @@
     "resetDevice": "Clear local data and sign out",
     "resetting": "Clearing local data…",
     "formTitles": {
-      "setup": "Set up your PIN", "change": "Change your PIN", "disable": "Turn off app lock",
-      "device": "Set up device unlock", "removeDevice": "Remove device unlock"
+      "setup": "Set up your PIN",
+      "change": "Change your PIN",
+      "disable": "Turn off app lock",
+      "device": "Set up device unlock",
+      "removeDevice": "Remove device unlock"
     },
     "formActions": {
-      "setup": "Save PIN", "change": "Save new PIN", "disable": "Turn off app lock",
-      "device": "Continue on device", "removeDevice": "Remove device unlock"
+      "setup": "Save PIN",
+      "change": "Save new PIN",
+      "disable": "Turn off app lock",
+      "device": "Continue on device",
+      "removeDevice": "Remove device unlock"
     },
     "errors": {
       "storage": "Lock settings could not be saved or read. Allow browser storage, then try again.",
@@ -111,7 +117,7 @@
     "seeAllCategories": "See all photo-check categories",
     "scanKicker": "AI photo check",
     "quickTitle": "Quick Actions",
-    "quickScan": "Preview a Health Check",
+    "quickScan": "Start a scan",
     "quickRecords": "Farm History & Logbook",
     "quickCommunity": "Community & Peer Advice",
     "scanHive": "Scan a hive",
@@ -127,10 +133,11 @@
     "todayEmpty": "Make room for what matters",
     "todayEmptyBody": "Track upcoming hive inspections, planting schedules, and harvest tasks here.",
     "recentEmpty": "Your Farm Logbook",
-    "recentEmptyBody": "Saved scan results and field notes will appear here so you can track changes over time.",
+    "recentEmptyBody": "Open Records to revisit saved scans, field notes and AI conversations.",
     "communityAction": "Join Conversations",
     "recordsAction": "View Records",
-    "logbookAction": "Open Logbook"
+    "logbookAction": "Open Logbook",
+    "quickAsk": "Ask Think Bee"
   },
   "Feature": {
     "chatsTitle": "Your conversations",
@@ -138,7 +145,7 @@
     "recordsTitle": "Records and reminders",
     "recordsBody": "Saved scans, field notes and upcoming work will stay available offline.",
     "recordsEmptyBody": "Your saved scans, field notes and upcoming work will appear here.",
-    "recordsScanLink": "Preview a hive scan",
+    "recordsScanLink": "Start a scan",
     "meTitle": "Your Think Bee profile",
     "meBody": "Your profile and farms belong here. Choose how Think Bee looks on this device.",
     "adminTitle": "Think Bee administration",
@@ -167,8 +174,16 @@
     "uploadFailed": "Photo upload failed. Try again.",
     "selectType": "Select a type…",
     "photoTips": {
-      "hive": { "first": "One frame at a time", "second": "Use good daylight", "third": "Get close to the comb" },
-      "crop": { "first": "Show the damage", "second": "Include the whole plant", "third": "Use good daylight" }
+      "hive": {
+        "first": "One frame at a time",
+        "second": "Use good daylight",
+        "third": "Get close to the comb"
+      },
+      "crop": {
+        "first": "Show the damage",
+        "second": "Include the whole plant",
+        "third": "Use good daylight"
+      }
     },
     "addHiveMedia": "Add hive photos",
     "addCropMedia": "Add crop photos",
@@ -188,7 +203,11 @@
     "analyzing": "Analysing…",
     "disclaimer": "AI analysis provides guidance, not a diagnosis. Always verify with local experts.",
     "completedAt": "Completed {date}",
-    "confidence": { "high": "High", "medium": "Medium", "low": "Low" },
+    "confidence": {
+      "high": "High",
+      "medium": "Medium",
+      "low": "Low"
+    },
     "likelyCauses": "Likely Causes",
     "observations": "What I See",
     "weatherRelevance": "Weather Context",
@@ -386,7 +405,7 @@
     "synced": "Your submitted details are synced to your account.",
     "accountPrompt": "Sign in to set up your profile and keep your farms with you.",
     "signOut": "Sign out on this device",
-    "signOutWarning": "Signing out removes unsynced setup drafts from this device.",
+    "signOutWarning": "Signing out removes unsynced setup drafts, field logs and questions, plus cached history from this device. Synced information stays in your account.",
     "errors": {
       "session": "Your session needs checking. Sign in again; drafts stay on this device until you sign out.",
       "unavailable": "We could not reach the service. Your saved drafts are safe on this device. Try again when you have a connection.",
@@ -595,5 +614,90 @@
     "create": "Create space",
     "creating": "Creating…",
     "createError": "Could not create space. Please try again."
+  },
+  "Journal": {
+    "title": "Records",
+    "intro": "Your scans, confirmed field logs and private AI conversations, kept together.",
+    "startScan": "Start a scan",
+    "ask": "Ask Think Bee",
+    "newLog": "New field log",
+    "editLog": "Edit field log",
+    "timeline": "Timeline",
+    "conversations": "AI conversations",
+    "loading": "Loading your history…",
+    "loadError": "We couldn’t load this history. Try again when you have a connection.",
+    "retry": "Retry",
+    "offline": "You’re offline. Showing history saved on this device. Questions and confirmed logs will wait for a connection.",
+    "fieldLog": "Field log",
+    "confirmed": "Confirmed log",
+    "queued": "Saved on this device · waiting to sync",
+    "syncFailed": "This log hasn’t synced. Your draft is safe on this device.",
+    "emptyTitle": "Your history starts here",
+    "emptyBody": "Scan a crop or hive, or confirm a field log. Your history will appear here.",
+    "hive": "Hive scan",
+    "crop": "Crop scan",
+    "confidenceLabel": "Confidence: {value}",
+    "confidence": {
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High"
+    },
+    "scanState": {
+      "queued": "Queued",
+      "analysing": "Analysing",
+      "done": "Analysis saved",
+      "failed": "Analysis unavailable"
+    },
+    "older": "Older entries",
+    "newer": "Newer entries",
+    "noConversations": "No conversations yet",
+    "conversationHint": "Ask a farming question or continue from a scan. Your conversations will be kept here.",
+    "scanConversation": "Conversation about a scan",
+    "generalConversation": "Crops and beekeeping",
+    "newConversation": "New conversation",
+    "continue": "Continue conversation",
+    "logHint": "Describe what you observed or actually did. AI suggestions never become completed work automatically.",
+    "logTitle": "Title",
+    "logType": "Entry type",
+    "occurred": "When did this happen?",
+    "farm": "Farm (optional)",
+    "unit": "Hive or crop block (optional)",
+    "noFarm": "No farm selected",
+    "noUnit": "No hive or crop block selected",
+    "notes": "Your notes",
+    "types": {
+      "observation": "Observation",
+      "inspection": "Inspection",
+      "treatment": "Treatment",
+      "planting": "Planting",
+      "harvest": "Harvest",
+      "note": "Field note"
+    },
+    "originalScan": "Open original scan and advice",
+    "confirmLog": "I confirm this entry describes my observation or work. Suggestions alone do not mean work was done.",
+    "checkForm": "Check the title, date and confirmation before saving.",
+    "storageError": "We couldn’t save this on your device. Keep this screen open and try again.",
+    "saving": "Saving…",
+    "saveLog": "Confirm and save log",
+    "back": "Back",
+    "askScan": "Ask about this scan",
+    "saveScan": "Save scan as a log",
+    "photos": "{count, plural, one {# attached photo} other {# attached photos}}",
+    "unanswered": "No answer was saved. Ask again to continue.",
+    "sendFailed": "We couldn’t get an answer. Your question is saved. Retry when you’re ready.",
+    "latest": "Latest messages",
+    "earlier": "Earlier messages",
+    "followUpTitle": "Ask a follow-up",
+    "followUpBody": "Ask about the scan findings or what to check next.",
+    "welcomeTitle": "What’s happening on your farm?",
+    "welcomeBody": "Ask about your crops or bees. You can return to this conversation whenever you have another question.",
+    "starter1": "What should I check on my crops today?",
+    "starter2": "How can I keep my bees healthy?",
+    "starter3": "What signs should I watch for on leaves?",
+    "backHome": "Back to Home",
+    "viewConversations": "View saved conversations in Records",
+    "questionPlaceholder": "Ask about your crops or bees…",
+    "photoQuestion": "What visible signs should I check in these photos?",
+    "waitingAnswer": "Preparing your answer… Your question is saved on this device."
   }
 }

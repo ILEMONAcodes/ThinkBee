@@ -36,7 +36,7 @@ the complete browser matrix, unit tests, lint, types and the Home bundle budget.
 
 ## Phase 2: AI core
 - [x] BE: persist one private conversation per scan, retain general AI history and structured safety output, add confirmed field logs and a combined dated timeline with retry IDs
-- [ ] FE: connect Records history/logs and scan conversations, add Ask Think Bee on Home, preserve drafts and loaded history offline, and clear private journal data on sign-out
+- [x] FE: connect Records history/logs and scan conversations, add Ask Think Bee on Home, preserve drafts and loaded history offline, and clear private journal data on sign-out
 
 Approved history work (2026-11-30): migration `20261130_0005` adds records,
 nullable unique scan/thread links, message retry IDs/states and structured answer
@@ -51,6 +51,19 @@ and account deletion; lint and strict types for changed Python code pass.
 Deployment requires `alembic upgrade head` before the new web client; the Docker
 image now includes `alembic.ini` so that command is available. Cloud migration
 and hosted generation have not been performed by this change.
+Records now loads a combined timeline and an AI conversations tab; Start a scan
+opens the subject selector. Field logs require explicit confirmation and retain
+links to original scan advice. Home links to general Ask Think Bee, with optional
+farm/unit selection; scan follow-ups reopen their linked private conversation.
+Account-scoped Dexie holds loaded detail, typed drafts and an outbox. Stable
+client IDs deduplicate retries, failed generation waits for Retry, and local
+transactions reject writes from a cleared generation. Reactive saved history
+keeps queued questions/logs visible until their persisted replacements arrive.
+Sign-out confirmation covers unsynced logs/questions and cached history.
+Verification includes 112 web unit tests, lint/types, the production build and
+Home bundle budget, plus browser cases for restored history, offline questions,
+failed-answer retry, confirmed log sync and private journal clearing across all
+four layout/theme variants. CI provides the final browser matrix results.
 
 - [x] FE: correct scan follow-up proportions with a viewport-sized mobile conversation, contained message scrolling, a shrinking text field and a bounded desktop panel
 

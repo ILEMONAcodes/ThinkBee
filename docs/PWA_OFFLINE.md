@@ -25,7 +25,7 @@ Show the install card in Me after the user has done something meaningful (first 
 | Create or edit log entries and reminders | yes, drafts sync later |
 | Read loaded chats | yes |
 | Write chat messages and attach photos or voice notes | yes, queued in outbox |
-| Scan, Ask Think Bee | queued scan is allowed, answer arrives when online. Ask Think Bee requires connection and says so. |
+| Scan, Ask Think Bee | queued scan is allowed, answer arrives when online. Ask Think Bee saves questions/drafts locally and queues them until connected; AI generation needs a connection. Loaded history remains readable from account-scoped Dexie. Failed generation waits for explicit Retry, using the same client ID. |
 | Search people, join spaces, admin actions | no, clear message |
 
 ## Sync
