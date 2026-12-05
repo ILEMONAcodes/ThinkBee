@@ -117,7 +117,7 @@ Each reference is here for specific lessons. Do not copy layouts one to one. Tra
 - A large promotional hero card with a bold shape on the right and one strong button. Think Bee equivalent: the "Scan a hive or crop" hero card on Home.
 - A horizontal row of colourful category tiles that run off the screen edge to hint at scrolling. Think Bee: Scan hive, Scan crop, Ask Think Bee, Reminders, in tints of honey, comb and forest.
 - History list with a title, a one-line preview and a small outlined category pill on the right.
-- Floating bottom navigation as a rounded pill with a **centre dark button**. Think Bee: the centre button is Scan, in honey with a comb-shaped outline.
+- Floating bottom navigation as a rounded pill with a **centre dark button**. Think Bee: the centre button opens Ask ThinkBee, in honey with a comb-shaped outline.
 - Message bar with attach icon at left and a small counter at right. Think Bee: attach photo at left, nothing at right until typing, then Send.
 - Assistant message layout: a small shaped avatar above each AI message, bubbles in soft neutral, a "Thinking…" state with an animated shape. Think Bee: the honeycomb loader.
 
@@ -152,11 +152,11 @@ Bottom navigation is a floating pill, 64px tall, 16px from the screen bottom, bl
 
 1. **Home**
 2. **Chats** (unread dot or count)
-3. **Scan** (centre, raised 12px, honey fill, comb-shaped outline, always the same position)
+3. **Ask ThinkBee** (centre, raised 12px, honey fill, comb-shaped outline, always the same position)
 4. **Records** (history and reminders)
 5. **Me** (profile and settings)
 
-An animated indicator slides between tabs using a spring. The active tab icon switches to its filled version and shows its label; inactive tabs show labels too (low digital literacy). Hide the pill inside chat rooms, scan flow and full-screen viewers.
+An animated indicator slides between tabs using a spring. The active tab icon switches to its filled version and shows its label; inactive tabs show labels too (low digital literacy). Hide the pill inside chat rooms, the assistant and full-screen viewers.
 
 ### Tablet (768 to 1023)
 Two columns: a collapsible rail on the left, content on the right. Chat shows list and room side by side.
@@ -167,7 +167,7 @@ This is a real layout. Do not stretch the phone.
 - **Left rail** (88px, expands to 264px on hover or pin): logo, the five destinations, theme toggle, profile.
 - **Home**: bento layout. A wide "Scan" hero spanning two columns, a weather/briefing area, a Today card, recent history list and community highlights, all with different heights.
 - **Chats**: three panes. Chat list (360px), conversation (flex), details panel (320px, collapsible) showing members, shared photos, pinned messages, rules.
-- **Scan**: left is photo drop zone or webcam viewfinder, right is the result. File upload is the primary path on desktop.
+- **Ask ThinkBee**: a bounded conversation panel with camera and file attachment controls in the composer.
 - **Records**: master-detail table. Timeline list left, entry detail right. Keyboard friendly.
 - **Admin console** (`/admin`, Think Bee admins only, desktop-first): reports queue, spaces, users, suspensions. Dense tables, filters, bulk actions, audit trail.
 - Max content width 1200 on non-chat pages. Hover states, keyboard shortcuts (`/` to search, `n` new chat, `Esc` close), right-click context menus in chat.
@@ -200,22 +200,16 @@ Design every screen below in light and dark, mobile and desktop where noted (M =
 - **From your communities**: up to three latest posts, avatar stack, unread count.
 - Slim sync band when offline or syncing.
 
-### 8.3 Scan flow (M, D)
-1. **Pick subject**: Hive or Crop, two big tiles with photography. Select farm and hive or block if the farmer has several.
-2. **Capture**: full-screen viewfinder, guide frame with corner marks, a tip line ("Fill the frame with the frames or the leaf"), flash toggle, gallery shortcut, and a **hexagonal shutter**. On desktop: webcam or file drop.
-3. **Review**: photo preview, retake, add up to 4 photos, optional note.
-4. **Analysing**: honeycomb cells fill in sequence over the photo, with plain status lines that change every few seconds. Cancel is available. If offline: "Saved. We will analyse it when you have signal." with the queued state in the Records tab.
-5. **Result**: serif headline with the likely cause; **confidence meter** (low, medium, high) as a three-segment comb bar that fills with animation; "Why we think this" short paragraph; **Next steps** as a numbered list; **Pollinator warning** block in comb-100 with a bee icon whenever treatment is mentioned; **Check the label and your local rules** notice; **Talk to an expert** block for serious or uncertain cases; follow-up question chips and a "Take a clearer photo" button when the AI needs more evidence. Actions: Save to records (confirm sheet shows the suggested record title, editable), Share to chat, Set reminder, thumbs up and down, copy.
-6. **Confirm record sheet**: "Nothing is saved as done until you confirm." Two buttons: Save, Not now.
+### 8.3 Saved scans (M, D)
+- Open an existing scan from Records. Show the original findings, confidence, next steps and warnings. Keep links to follow up in the private conversation or confirm a field log from the result.
+- Former scan launch links open Ask ThinkBee. Links with a saved scan ID still open that result or its conversation.
 
-### 8.4 Ask Think Bee (M, D)
-- Chat-style screen following reference 01's assistant thread: avatar mark above each answer, neutral bubbles, farmer messages in forest-700.
-- Composer with attach photo, text field, send. No voice in the MVP.
-- Thinking state: honeycomb loader and "Thinking…".
-- Answer cards: the same safety blocks as scan results when advice involves treatment; thumbs up, thumbs down, copy, save to records, share to chat.
-- Reach this screen through Home’s Ask Think Bee shortcut or Records → AI conversations; Chats remains for people. General conversations have New conversation and return through saved history.
-- Suggested starters on an empty thread, written like questions a farmer asks ("Why are my bees leaving the hive in the evening?").
-- Context chip at the top showing which farm or hive the answer will use, tappable to change.
+### 8.4 Ask ThinkBee (M, D)
+- Open directly to a private composer from Home, the centre navigation button, Records or the app shortcut. Use a compact product header, a greeting and two optional starters for hives and crops.
+- Offer an editable text field, a gallery picker, a camera shortcut and a send button. Offer browser dictation as editable text where supported. Display photo previews and removal controls before sending.
+- Keep optional farm and unit selection below the composer. Send text, photos or both from the same screen.
+- Keep the composer visible and the conversation scrollable. Fit mobile safe areas and cap the desktop conversation width. Use semantic Macaney theme surfaces in light and dark modes.
+- Show offline, waiting and retry states. Reopen saved messages from Records with confidence, next steps and warnings intact.
 
 ### 8.5 Chats (M, D)
 - **Chat list** following reference 02: segmented control All, Direct, Groups, Communities. Search. Rows with avatar (comb-shaped frame for groups and communities, circle for people), name, preview, time, unread badge in honey, pin icon, mute icon, typing state, voice note preview, photo preview label. Swipe left: mute and more. Swipe right: pin. Long press: report, mute, leave. Floating "New chat" button.
@@ -271,7 +265,7 @@ Motion is how the app feels fast and alive. All presets are in `design/motion.ts
 | Moment | Behaviour |
 | --- | --- |
 | Screen change | Shared-axis slide: new screen in from right by 24px with fade, old out left by 16px. Use the View Transitions API where supported, `motion` otherwise. |
-| Bottom nav | Active indicator slides between tabs on a spring. Icon swaps to fill with a 1.1 pop. Centre Scan button breathes (scale 1.0 to 1.03) once when the app opens, then stays still. |
+| Bottom nav | Active indicator slides between tabs on a spring. Icon swaps to fill with a 1.1 pop. Centre assistant button breathes (scale 1.0 to 1.03) once when the app opens, then stays still. |
 | Buttons | Press scale 0.96, release spring. Primary button shows a loading ring in place of the label, width does not jump. |
 | Lists | Stagger in 45ms per item on first load only, not on every refresh. |
 | Sheets | Rise on a spring, drag to dismiss with rubber-band, backdrop fades. |

@@ -59,7 +59,7 @@ export function ScanResult({ scanId }: ScanResultProps) {
         <h3 className="font-display text-xl text-red-700 dark:text-red-300">{t("loadError")}</h3>
         <p className="text-sm text-red-600 dark:text-red-400">{t("analysisFailed")}</p>
         <button
-          onClick={() => router.push("/scan")}
+          onClick={() => router.push("/ask")}
           className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-red-600 text-white px-5 font-semibold hover:bg-red-700"
         >
           {t("backToScan")}
@@ -85,7 +85,7 @@ export function ScanResult({ scanId }: ScanResultProps) {
         <h3 className="font-display text-xl text-amber-700 dark:text-amber-300">{t("scanRefused")}</h3>
         <p className="text-sm text-amber-600 dark:text-amber-400">{result.refusal?.detail || result.refusal?.reason || t("unknownRefusal")}</p>
         <button
-          onClick={() => router.push("/scan")}
+          onClick={() => router.push("/ask")}
           className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-amber-600 text-white px-5 font-semibold hover:bg-amber-700"
         >
           {t("tryAnotherScan")}

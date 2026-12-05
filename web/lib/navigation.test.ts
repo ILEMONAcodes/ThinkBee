@@ -15,6 +15,7 @@ describe("isNavigationItemActive", () => {
   });
 
   it("hides navigation inside flows without hiding their parent sections", () => {
+    expect(isImmersiveRoute("/ask")).toBe(true);
     expect(isImmersiveRoute("/scan")).toBe(true);
     expect(isImmersiveRoute("/scan/review")).toBe(true);
     expect(isImmersiveRoute("/chats/room-1")).toBe(true);

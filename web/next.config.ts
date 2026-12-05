@@ -36,6 +36,7 @@ const withSerwist = withSerwistInit({
   disable: process.env.NODE_ENV === "development",
   additionalPrecacheEntries: [
     { url: "/", revision: pwaRevision },
+    { url: "/ask", revision: pwaRevision },
     { url: "/offline", revision: pwaRevision },
     { url: "/manifest.webmanifest", revision: pwaRevision },
     { url: "/brand/thinkbee-short.svg", revision: pwaRevision },

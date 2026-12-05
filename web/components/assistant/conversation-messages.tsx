@@ -27,6 +27,17 @@ export function ConversationMessages({ messages, jobs, owner, retrySaved }: { me
         {message.state === "failed" && message.role === "user" ? <div><p className="mt-2 text-sm">{t("unanswered")}</p><button className="min-h-12 font-semibold underline" onClick={() => void retrySaved(message)}>{t("retry")}</button></div> : null}
       </div>
     </article>)}
-    {pending.map(job => <article key={job.id} className="ml-auto max-w-[85%] rounded-lg border border-dashed border-line bg-raised p-4"><p className="whitespace-pre-wrap break-words">{(job.body as ApiSchema["MessageCreate"]).text}</p>{job.files?.length ? <p className="mt-2 text-sm">{t("photos", { count: job.files.length })}</p> : null}<p role="status" className="mt-2 text-sm text-subtle">{t(job.state === "failed" ? "sendFailed" : online ? "waitingAnswer" : "queued")}</p>{job.state === "failed" ? <button type="button" className="min-h-12 font-semibold text-link" onClick={() => owner && void retryJournal(job.id, owner)}>{t("retry")}</button> : null}</article>)}
+    {pending.map(job => {
+      const body = job.body as ApiSchema["MessageCreate"];
+      const photoCount = job.files?.length || body.image_keys?.length || 0;
+      return (
+        <article key={job.id} className="ml-auto max-w-[85%] rounded-lg border border-dashed border-line bg-raised p-4">
+          <p className="whitespace-pre-wrap wrap-break-word">{body.text}</p>
+          {photoCount > 0 ? <p className="mt-2 text-sm">{t("photos", { count: photoCount })}</p> : null}
+          <p role="status" className="mt-2 text-sm text-subtle">{t(job.state === "failed" ? "sendFailed" : online ? "waitingAnswer" : "queued")}</p>
+          {job.state === "failed" ? <button type="button" className="min-h-12 font-semibold text-link" onClick={() => owner && void retryJournal(job.id, owner)}>{t("retry")}</button> : null}
+        </article>
+      );
+    })}
   </>;
 }

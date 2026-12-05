@@ -1,7 +1,7 @@
 # PWA_OFFLINE.md
 
 ## Manifest
-Name "Think Bee", short name "Think Bee", `display: standalone`, `theme_color` `#022C22`, `background_color` `#FAFAFA`, start URL `/`, icons 192 and 512 plus maskable, shortcuts: Scan, Chats, Records. `lang` en-NG.
+Name "ThinkBee", short name "ThinkBee", `display: standalone`, `theme_color` `#022C22`, `background_color` `#FAFAFA`, start URL `/`, icons 192 and 512 plus maskable, shortcuts: Ask ThinkBee, Chats, Records. `lang` en-NG.
 
 ## Install
 Show the install card in Me after the user has done something meaningful (first saved scan or first message), never on first launch. Android: use `beforeinstallprompt`. iPhone: show a short guided sheet ("Share, then Add to Home Screen"). On iPhone, Web Push works only after the app is installed (iOS 16.4+).
@@ -25,7 +25,7 @@ Show the install card in Me after the user has done something meaningful (first 
 | Create or edit log entries and reminders | yes, drafts sync later |
 | Read loaded chats | yes |
 | Write chat messages and attach photos or voice notes | yes, queued in outbox |
-| Scan, Ask Think Bee | queued scan is allowed, answer arrives when online. Ask Think Bee saves questions/drafts locally and queues them until connected; AI generation needs a connection. Loaded history remains readable from account-scoped Dexie. Failed generation waits for explicit Retry, using the same client ID. |
+| Ask ThinkBee | Text and photo questions are saved locally and queued until connected. AI generation needs a connection. Loaded history remains readable from account-scoped Dexie. Failed generation waits for explicit Retry, using the same client ID. |
 | Search people, join spaces, admin actions | no, clear message |
 
 ## Sync

@@ -1,4 +1,5 @@
 import { apiRequest, type ApiSchema } from "@/lib/api/client";
+import { markPwaMeaningfulUse } from "@/lib/pwa/meaningful-use";
 import { uploadScanPhoto } from "@/lib/scans/upload";
 import { cachePrivate, journalDb, journalGeneration, queueJournalJob, notifyJournal, type JournalJob } from "./storage";
 
@@ -25,7 +26,7 @@ async function run(owner: string) {
       if (generation !== journalGeneration()) return;
       await journalDb.jobs.delete(job.id);
     } catch {
-      if (generation !== journalGeneration()) return;
+      if (generation !== journalGeneration() || !navigator.onLine) return;
       await journalDb.jobs.update(job.id, { state: "failed" });
       blocked.add(target);
     }
@@ -54,6 +55,7 @@ async function processJob(job: JournalJob, generation: number) {
     await apiRequest<ApiSchema["AnswerResult"]>(path, job.owner, "POST", job.body, { timeoutMs: 60_000 });
     const messages = await apiRequest<ApiSchema["MessageResponse"][]>(path, job.owner);
     await cachePrivate(job.owner, path, messages, generation);
+    if (generation === journalGeneration()) markPwaMeaningfulUse("sent_message");
   } else {
     const saved = await apiRequest<ApiSchema["RecordResponse"]>(path, job.owner, job.method, job.body);
     await cachePrivate(job.owner, `/records/${saved.id}`, saved, generation);

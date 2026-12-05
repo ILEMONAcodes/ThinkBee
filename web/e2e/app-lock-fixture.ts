@@ -43,7 +43,7 @@ export async function storedLock(page: Page): Promise<LockRecord | null> {
 }
 
 export async function unlockApp(page: Page, pin = testPin) {
-  const dialog = page.getByRole("dialog", { name: "Think Bee is locked" });
+  const dialog = page.getByRole("dialog", { name: "ThinkBee is locked" });
   await expect(dialog).toBeVisible();
   await dialog.getByLabel("PIN", { exact: true }).fill(pin);
   await dialog.getByRole("button", { name: "Unlock", exact: true }).click();
@@ -58,7 +58,7 @@ export async function backgroundApp(page: Page) {
     Reflect.deleteProperty(document, "visibilityState");
     document.dispatchEvent(new Event("visibilitychange"));
   });
-  await expect(page.getByRole("dialog", { name: "Think Bee is locked" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "ThinkBee is locked" })).toBeVisible();
 }
 
 export async function localDraftCount(page: Page) {

@@ -10,12 +10,12 @@ export async function HomeHero() {
     <section aria-labelledby="home-check-title" className="min-w-0">
       <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
         <h2 id="home-check-title" className="font-display text-2xl sm:text-3xl">{t("checkToday")}</h2>
-        <Link href="/scan" aria-label={t("seeAllChecks")} className="inline-flex min-h-12 shrink-0 items-center px-1 text-sm font-semibold text-link hover:underline">
+        <Link href="/ask" aria-label={t("seeAllChecks")} className="inline-flex min-h-12 shrink-0 items-center px-1 text-sm font-semibold text-link hover:underline">
           {t("seeAll")}
         </Link>
       </div>
       <Link
-        href="/scan?subject=hive"
+        href="/ask?subject=hive"
         className="relative isolate flex min-h-60 items-end overflow-hidden rounded-xl bg-brand p-3 text-on-brand shadow-card sm:min-h-80 sm:p-5 lg:min-h-96"
       >
         <Image

@@ -25,7 +25,7 @@ export async function createDeviceCredential(signal: AbortSignal, label: string)
     const challenge = crypto.getRandomValues(new Uint8Array(32));
     const userHandle = crypto.getRandomValues(new Uint8Array(32));
     const credential = await navigator.credentials.create({ signal, publicKey: {
-      challenge, rp: { id: location.hostname, name: "Think Bee" },
+      challenge, rp: { id: location.hostname, name: "ThinkBee" },
       user: { id: userHandle, name: label, displayName: label },
       pubKeyCredParams: [{ type: "public-key", alg: -7 }], attestation: "none",
       authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required", residentKey: "discouraged" },

@@ -149,7 +149,7 @@ on port 55449 because shutdown permission was declined; stop it when permitted:
 - [ ] BE: WeatherProvider interface, OpenMeteo implementation, Redis geohash caching
 - [ ] BE: Location-aware context builder for Gemini prompts (GPS + Farm location + Weather)
 - [ ] BE: Daily briefing generator endpoint & automated morning alerts
-- [ ] FE: scan flow (pick, capture, review, analysing, result)
+- [x] FE: replace scan launch and capture forms with Ask ThinkBee. Compose text and photo questions immediately and keep saved scan results available in Records.
 - [ ] FE: Ask Think Bee thread, feedback actions
 - [ ] FE: Location permission modal & current weather widget on Home screen
 - [ ] FE: Daily briefing card on Home screen
