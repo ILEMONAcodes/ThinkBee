@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera } from "@phosphor-icons/react/dist/csr/Camera";
+import { Hexagon } from "@phosphor-icons/react/dist/csr/Hexagon";
 import { ChatCircleDots } from "@phosphor-icons/react/dist/csr/ChatCircleDots";
 import { House } from "@phosphor-icons/react/dist/csr/House";
 import { Notebook } from "@phosphor-icons/react/dist/csr/Notebook";
@@ -11,7 +11,7 @@ import { useTranslations } from "next-intl";
 
 import { isNavigationItemActive, navigationItems } from "@/lib/navigation";
 
-const icons = { home: House, chats: ChatCircleDots, scan: Camera, records: Notebook, me: UserCircle };
+const icons = { home: House, chats: ChatCircleDots, ask: Hexagon, records: Notebook, me: UserCircle };
 
 export function NavigationLinks({ variant }: Readonly<{ variant: "mobile" | "desktop" }>) {
   const pathname = usePathname();
@@ -30,20 +30,21 @@ export function NavigationLinks({ variant }: Readonly<{ variant: "mobile" | "des
       {navigationItems.map((item) => {
         const active = isNavigationItemActive(pathname, item.href);
         const Icon = icons[item.key];
-        const scan = item.key === "scan";
+        const assistant = item.key === "ask";
         return (
           <Link
+            aria-label={assistant ? t("ask") : undefined}
             aria-current={active ? "page" : undefined}
-            className={`navigation-link ${variant === "desktop" ? "rail-link" : "mobile-link"} ${scan ? "scan-link" : ""}`}
+            className={`navigation-link ${variant === "desktop" ? "rail-link" : "mobile-link"} ${assistant ? "assistant-link" : ""}`}
             href={item.href}
             key={item.key}
-            title={t(item.key)}
+            title={t(assistant && variant === "mobile" ? "askShort" : item.key)}
           >
-            <span className={scan ? "navigation-icon scan-icon" : "navigation-icon"}>
+            <span className={assistant ? "navigation-icon assistant-icon" : "navigation-icon"}>
               <Icon aria-hidden size={24} weight={active ? "fill" : "regular"} />
             </span>
             <span className={variant === "desktop" ? "rail-label" : "navigation-label"}>
-              {t(item.key)}
+              {t(assistant && variant === "mobile" ? "askShort" : item.key)}
             </span>
           </Link>
         );

@@ -20,8 +20,8 @@
 @keyframes navigation-pop { 50% { transform: scale(1.1); } }
 .navigation-icon, .navigation-label, .rail-label { position: relative; z-index: 1; }
 .navigation-icon { display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 24px; }
-.mobile-link.scan-link { transform: translateY(-12px); }
-.scan-icon { width: 56px; height: 56px; background: var(--accent); color: var(--text-on-honey); clip-path: polygon(25% 6.7%,75% 6.7%,100% 50%,75% 93.3%,25% 93.3%,0 50%); }
+.mobile-link.assistant-link { transform: translateY(-12px); }
+.assistant-icon { width: 56px; height: 56px; background: var(--accent); color: var(--text-on-honey); clip-path: polygon(25% 6.7%,75% 6.7%,100% 50%,75% 93.3%,25% 93.3%,0 50%); }
 .desktop-rail { display: none; }
 .theme-button { display: grid; place-items: center; min-width: 48px; min-height: 48px; flex-shrink: 0; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--bg-raised); color: var(--text); }
 .theme-option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 12px 20px; cursor: pointer; border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--text-2); }
@@ -45,7 +45,7 @@
   .desktop-rail:is(:hover, :focus-within) .rail-label, .desktop-rail[data-pinned="true"] .rail-label { opacity: 1; }
   .rail-destinations { position: relative; display: flex; flex-direction: column; gap: 8px; margin-top: 32px; }
   .rail-link { justify-content: start; gap: 16px; min-height: 56px; padding: 0 20px; overflow: hidden; font-weight: 600; }
-  .rail-link .scan-icon { width: 48px; height: 48px; margin-inline: -12px; margin-right: 4px; }
+  .rail-link .assistant-icon { width: 48px; height: 48px; margin-inline: -12px; margin-right: 4px; }
   .rail-footer { display: flex; flex-direction: column; gap: 8px; padding-top: 32px; margin-top: auto; }
   .rail-control { display: flex; align-items: center; gap: 16px; min-height: 48px; width: 100%; padding: 12px 20px; border-radius: var(--radius-pill); text-align: left; color: var(--text-2); }
   .rail-control:hover { background: var(--bg-sunken); color: var(--text); }

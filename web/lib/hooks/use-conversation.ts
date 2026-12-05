@@ -21,6 +21,7 @@ export function useConversation(target: ConversationTarget) {
   const [files, setFiles] = useState<File[]>([]);
   const [storageError, setStorageError] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
+  const [queuing, setQueuing] = useState(false);
   const [before, setBefore] = useState<string>();
   const writes = useRef(Promise.resolve());
   const submitting = useRef(false);
@@ -64,25 +65,26 @@ export function useConversation(target: ConversationTarget) {
     }).catch(() => { if (active) setStorageError(true); });
     return () => { active = false; };
   }, [owner, draftKey]);
-  function updateDraft(nextText: string, nextFiles: File[]) {
+  function updateDraft(nextText: string, nextFiles: File[], newThread = target.newThread) {
     setText(nextText); setFiles(nextFiles);
     if (!owner || !draftReady) return;
     const generation = journalGeneration();
-    writes.current = writes.current.then(async () => { await saveJournalDraft({ key: draftKey, owner, text: nextText, files: nextFiles, kind: "question", scanId: target.scanId, threadId: target.threadId, newThread: target.newThread }, generation); }).catch(() => { setStorageError(true); });
+    writes.current = writes.current.then(async () => { await saveJournalDraft({ key: draftKey, owner, text: nextText, files: nextFiles, kind: "question", scanId: target.scanId, threadId: target.threadId, newThread }, generation); }).catch(() => { setStorageError(true); });
   }
-  async function send(event: React.FormEvent) {
+  async function send(event: React.FormEvent, photoQuestion = t("photoQuestion")) {
     event.preventDefault();
     if (!owner || !draftReady || submitting.current || (!text.trim() && !files.length)) return;
     submitting.current = true;
+    setQueuing(true);
     setStorageError(false);
     const generation = journalGeneration();
     try {
       await writes.current;
       if (generation !== journalGeneration()) return;
       const id = crypto.randomUUID();
-      await queueJournalJob({ id, owner, kind: "question", path: `/assistant/threads/${target.threadId}/messages`, method: "POST", body: { text: text.trim() || t("photoQuestion"), client_id: id }, scanId: target.scanId, threadId: target.threadId, newThread: target.newThread, files, state: "queued", createdAt: new Date().toISOString() }, generation, draftKey);
+      await queueJournalJob({ id, owner, kind: "question", path: `/assistant/threads/${target.threadId}/messages`, method: "POST", body: { text: text.trim() || photoQuestion, client_id: id }, scanId: target.scanId, threadId: target.threadId, newThread: target.newThread, files, state: "queued", createdAt: new Date().toISOString() }, generation, draftKey);
       setText(""); setFiles([]); setBefore(undefined); notifyJournal(); void syncJournal(owner);
-    } catch { setStorageError(true); } finally { submitting.current = false; }
+    } catch { setStorageError(true); } finally { submitting.current = false; setQueuing(false); }
   }
   async function retrySaved(message: ApiSchema["MessageResponse"]) {
     if (!owner) return;
@@ -90,5 +92,5 @@ export function useConversation(target: ConversationTarget) {
     await queueJournalJob({ id, owner, kind: "question", path: `/assistant/threads/${thread.data}/messages`, method: "POST", body: { client_id: id, text: message.body, image_keys: message.attachments }, scanId: target.scanId, threadId: target.threadId, newThread: target.newThread, state: "queued", createdAt: message.created_at }, journalGeneration());
     notifyJournal(); void syncJournal(owner);
   }
-  return { retrySaved, owner, online, text, files, updateDraft, send, jobs, thread, messages: { ...messages, data: messages.isError ? messages.data : savedMessages ?? messages.data, isPending: messages.isPending && savedMessages === undefined }, before, setBefore, storageError, draftReady };
+  return { retrySaved, owner, online, text, files, updateDraft, send, queuing, jobs, thread, messages: { ...messages, data: messages.isError ? messages.data : savedMessages ?? messages.data, isPending: messages.isPending && savedMessages === undefined }, before, setBefore, storageError, draftReady };
 }

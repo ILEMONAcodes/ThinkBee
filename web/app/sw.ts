@@ -88,6 +88,12 @@ const serwist: Serwist = new Serwist({
   fallbacks: {
     entries: [
       {
+        url: "/ask",
+        matcher: ({ request }) => request.mode === "navigate"
+          && new URL(request.url).pathname === "/ask"
+          && !isPrivateUrl(new URL(request.url)),
+      },
+      {
         url: "/offline",
         matcher: ({ request }) => request.mode === "navigate",
       },
@@ -125,7 +131,7 @@ function safeNotificationPath(payload: PushPayload): string {
 self.addEventListener("push", (event) => {
   const payload = readPushPayload(event);
   const url = safeNotificationPath(payload);
-  event.waitUntil(self.registration.showNotification(payload.title ?? "Think Bee", {
+  event.waitUntil(self.registration.showNotification(payload.title ?? "ThinkBee", {
     body: payload.body ?? "You have a new update.",
     icon: "/icons/icon-192.png",
     badge: "/icons/badge-monochrome-96.png",

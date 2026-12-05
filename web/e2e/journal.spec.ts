@@ -14,12 +14,21 @@ async function journalFixture(page: Page) {
   const messages = new Map<string, WireMessage[]>();
   const records: ApiSchema["RecordResponse"][] = [];
   let requests = 0;
+  let uploadedPhotos = 0;
+  const photoKey = `scans/${user.id}/${crypto.randomUUID().replaceAll("-", "")}.webp`;
   let failOnce = false;
   await page.context().route(/\/api\/v1\/(scans|records|assistant)(?:[/?]|$)/, async route => {
     const req = route.request(); const url = new URL(req.url()); const path = url.pathname.replace("/api/v1", "");
     const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization,content-type", "access-control-allow-methods": "GET,POST,PUT,OPTIONS" };
     if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers });
     if (path === "/records/timeline") return route.fulfill({ headers, json: { items: [{ kind: "scan", id: scan.id, occurred_at: scan.created_at, scan, record: null }, ...records.map(record => ({ kind: "log", id: record.id, occurred_at: record.occurred_at, record, scan: null }))], next_cursor: null } });
+    if (path === "/scans/photos") {
+      expect(req.headers().authorization).toMatch(/^Bearer /);
+      expect(req.headers()["content-type"]).toBe("application/octet-stream");
+      expect(req.postDataBuffer()?.subarray(8, 12).toString()).toBe("WEBP");
+      uploadedPhotos++;
+      return route.fulfill({ status: 201, headers, json: { key: photoKey } });
+    }
     if (path === "/scans") return route.fulfill({ headers, json: [scan] });
     if (path === `/scans/${scanId}`) return route.fulfill({ headers, json: scan });
     if (path === `/scans/${scanId}/conversation`) {
@@ -42,7 +51,7 @@ async function journalFixture(page: Page) {
       if (failOnce) { failOnce = false; return route.fulfill({ status: 503, headers, json: { detail: "Unavailable" } }); }
       const body = req.postDataJSON(); const history = messages.get(match[1]) || [];
       if (!history.some(message => message.client_id === body.client_id)) {
-        for (const role of ["user", "assistant"] as const) history.push({ id: crypto.randomUUID(), thread_id: match[1], role, body: role === "user" ? body.text : answer.answer, client_id: body.client_id, state: "sent", attachments: null, safety: null, result: role === "assistant" ? answer : null, created_at: timestamp, feedback: null });
+        for (const role of ["user", "assistant"] as const) history.push({ id: crypto.randomUUID(), thread_id: match[1], role, body: role === "user" ? body.text : answer.answer, client_id: body.client_id, state: "sent", attachments: role === "user" ? body.image_keys ?? null : null, safety: null, result: role === "assistant" ? answer : null, created_at: timestamp, feedback: null });
       }
       messages.set(match[1], history);
       return route.fulfill({ headers, json: answer });
@@ -53,7 +62,7 @@ async function journalFixture(page: Page) {
     }
     return route.fulfill({ status: 404, headers, json: {} });
   });
-  return { seedHistory: (threadId: string) => { messages.set(threadId, Array.from({ length: 126 }, (_, index) => ({ id: crypto.randomUUID(), thread_id: threadId, role: index % 2 ? "assistant" as const : "user" as const, body: `Archived message ${index}`, client_id: crypto.randomUUID(), state: "sent" as const, attachments: null, safety: null, result: null, feedback: null, created_at: new Date(Date.parse(timestamp) + index * 1000).toISOString() }))); }, scanId, records, fail: () => { failOnce = true; }, requests: () => requests };
+  return { seedHistory: (threadId: string) => { messages.set(threadId, Array.from({ length: 126 }, (_, index) => ({ id: crypto.randomUUID(), thread_id: threadId, role: index % 2 ? "assistant" as const : "user" as const, body: `Archived message ${index}`, client_id: crypto.randomUUID(), state: "sent" as const, attachments: null, safety: null, result: null, feedback: null, created_at: new Date(Date.parse(timestamp) + index * 1000).toISOString() }))); }, scanId, records, uploadedPhotos: () => uploadedPhotos, fail: () => { failOnce = true; }, requests: () => requests };
 }
 
 test("reopens a scan conversation from Records and retains its answer", async ({ page }, testInfo) => {
@@ -78,11 +87,53 @@ test("reopens a scan conversation from Records and retains its answer", async ({
   expect(data.requests()).toBe(1);
 });
 
+test("sends a photo directly from a legacy crop link and reopens the saved answer", async ({ page, context }) => {
+  const data = await journalFixture(page);
+  await page.goto("/scan?subject=crop");
+  await expect(page).toHaveURL(/\/ask\?subject=crop/);
+  await expect(page.getByRole("textbox", { name: "Ask ThinkBee anything…" })).toBeEnabled();
+  await context.setOffline(true);
+  const [picker] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.getByRole("button", { name: "Add photos" }).click(),
+  ]);
+  await picker.setFiles("public/photos/glossy-leaves.webp");
+  await expect(page.getByRole("img", { name: "glossy-leaves.webp" })).toBeVisible();
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByText("What visible signs should I check in these crop photos?", { exact: true })).toBeVisible();
+  expect(data.uploadedPhotos()).toBe(0);
+  await context.setOffline(false);
+  await expect(page.getByText("Confidence: Low")).toBeVisible();
+  expect(data.uploadedPhotos()).toBe(1);
+  await page.reload();
+  await expect(page.getByText("1 attached photo", { exact: true })).toBeVisible();
+  await expect(page.getByText("Check the product label and your local rules before using any chemical.")).toBeVisible();
+  expect(data.requests()).toBe(1);
+});
+
+test.describe("installed assistant", () => {
+  test.use({ serviceWorkers: "allow" });
+
+  test("restores an unsent draft when its new conversation URL reloads offline", async ({ page, context }) => {
+    await journalFixture(page);
+    await page.goto("/ask");
+    const input = page.getByRole("textbox", { name: "Ask ThinkBee anything…" });
+    await expect(input).toBeEnabled();
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await input.fill("Can I check this hive tomorrow?");
+    await expect.poll(() => privateJournalCount(page, "drafts")).toBe(1);
+    const conversationUrl = page.url();
+    await context.setOffline(true);
+    await page.reload();
+    await expect(input).toHaveValue("Can I check this hive tomorrow?");
+    await expect(page).toHaveURL(conversationUrl);
+  });
+});
+
 test("queues a general question offline and safely retries a failed answer", async ({ page, context }) => {
   const data = await journalFixture(page);
   await page.goto("/ask");
-  await page.getByRole("button", { name: "New conversation", exact: true }).click();
-  const input = page.getByRole("textbox", { name: "Ask about your crops or bees…" });
+  const input = page.getByRole("textbox", { name: "Ask ThinkBee anything…" });
   await expect(input).toBeEnabled();
   await context.setOffline(true);
   await input.fill("Why are the leaves curling?");
@@ -140,8 +191,7 @@ test("sign-out clears private journal snapshots and question drafts", async ({ p
   await page.goto("/records");
   await expect(page.getByRole("link", { name: /Possible leaf damage/ })).toBeVisible();
   await page.goto("/ask");
-  await page.getByRole("button", { name: "New conversation", exact: true }).click();
-  await page.getByRole("textbox", { name: "Ask about your crops or bees…" }).fill("Private unsent question");
+  await page.getByRole("textbox", { name: "Ask ThinkBee anything…" }).fill("Private unsent question");
   await expect.poll(() => privateJournalCount(page, "drafts")).toBe(1);
   expect(await privateJournalCount(page, "snapshots")).toBeGreaterThan(0);
   await page.goto("/me");
@@ -154,8 +204,7 @@ test("sign-out clears private journal snapshots and question drafts", async ({ p
 test("can reopen the start of a conversation with more than one hundred messages", async ({ page }) => {
   const data = await journalFixture(page);
   await page.goto("/ask");
-  await page.getByRole("button", { name: "New conversation", exact: true }).click();
-  await page.getByRole("textbox", { name: "Ask about your crops or bees…" }).fill("Start this conversation");
+  await page.getByRole("textbox", { name: "Ask ThinkBee anything…" }).fill("Start this conversation");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByText("Look at both sides of the leaf and note what changes.", { exact: true })).toBeVisible();
   const threadId = new URL(page.url()).searchParams.get("threadId")!;
@@ -173,11 +222,10 @@ test("can reopen the start of a conversation with more than one hundred messages
 test("finds an unsent general question in Records after leaving its screen", async ({ page }) => {
   await journalFixture(page);
   await page.goto("/ask");
-  await page.getByRole("button", { name: "New conversation", exact: true }).click();
-  await page.getByRole("textbox", { name: "Ask about your crops or bees…" }).fill("A question to return to later");
+  await page.getByRole("textbox", { name: "Ask ThinkBee anything…" }).fill("A question to return to later");
   await expect.poll(() => privateJournalCount(page, "drafts")).toBe(1);
   await page.goto("/records");
   await page.getByRole("tab", { name: "AI conversations", exact: true }).click();
   await page.getByRole("link", { name: /A question to return to later/ }).click();
-  await expect(page.getByRole("textbox", { name: "Ask about your crops or bees…" })).toHaveValue("A question to return to later");
+  await expect(page.getByRole("textbox", { name: "Ask ThinkBee anything…" })).toHaveValue("A question to return to later");
 });

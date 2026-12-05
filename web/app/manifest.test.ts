@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import manifest from "@/app/manifest";
 
 describe("PWA manifest", () => {
-  it("uses the supplied Think Bee icons and required shortcuts", () => {
+  it("uses the supplied ThinkBee icons and required shortcuts", () => {
     const value = manifest();
     expect(value).toMatchObject({
-      name: "Think Bee",
-      short_name: "Think Bee",
+      name: "ThinkBee",
+      short_name: "ThinkBee",
       display: "standalone",
       start_url: "/",
       scope: "/",
@@ -21,6 +21,6 @@ describe("PWA manifest", () => {
       expect.objectContaining({ src: "/icons/maskable-192.png", purpose: "maskable" }),
       expect.objectContaining({ src: "/icons/maskable-512.png", purpose: "maskable" }),
     ]));
-    expect(value.shortcuts?.map((shortcut) => shortcut.url)).toEqual(["/scan", "/chats", "/records"]);
+    expect(value.shortcuts?.map((shortcut) => shortcut.url)).toEqual(["/ask", "/chats", "/records"]);
   });
 });

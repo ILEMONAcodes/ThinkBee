@@ -14,7 +14,7 @@ export async function HomeCategories() {
     <section aria-labelledby="home-categories-title" className="min-w-0">
       <div className="mb-2 flex min-h-12 items-center justify-between gap-3">
         <h2 id="home-categories-title" className="font-display text-2xl sm:text-3xl">{t("categories")}</h2>
-        <Link href="/scan#photo-check-topics" aria-label={t("seeAllCategories")} className="inline-flex min-h-12 shrink-0 items-center px-1 text-sm font-semibold text-link hover:underline">
+        <Link href="/ask" aria-label={t("seeAllCategories")} className="inline-flex min-h-12 shrink-0 items-center px-1 text-sm font-semibold text-link hover:underline">
           {t("seeAll")}
         </Link>
       </div>
@@ -22,7 +22,7 @@ export async function HomeCategories() {
         {categories.map(({ subject, photo, label }) => (
           <Link
             key={subject}
-            href={`/scan?subject=${subject}`}
+            href={`/ask?subject=${subject}`}
             className="relative isolate flex aspect-[1.3] min-h-28 items-end overflow-hidden rounded-lg bg-brand p-3 font-semibold text-on-brand shadow-card sm:p-4 sm:text-lg lg:aspect-auto lg:min-h-46"
           >
             <Image

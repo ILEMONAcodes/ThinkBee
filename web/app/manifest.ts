@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Think Bee",
-    short_name: "Think Bee",
+    name: "ThinkBee",
+    short_name: "ThinkBee",
     description: "Farm and hive guidance that stays useful on weak connections.",
     start_url: "/",
     scope: "/",
@@ -20,7 +20,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "Scan", short_name: "Scan", url: "/scan", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
+      { name: "Ask ThinkBee", short_name: "Ask", url: "/ask", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Chats", short_name: "Chats", url: "/chats", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
       { name: "Records", short_name: "Records", url: "/records", icons: [{ src: "/icons/icon-192.png", sizes: "192x192" }] },
     ],
