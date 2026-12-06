@@ -89,6 +89,7 @@ Only this guest endpoint is required for the Macaney chat box. The browser sends
 ### Deployment
 
 - Set `REDIS_URL` to the shared Redis service. Generate a backend-only `GUEST_ASSISTANT_IP_HASH_SECRET` with `openssl rand -hex 32` and use the same value on all API instances. Enable the route with `GUEST_ASSISTANT_ENABLED=true`.
+- For a Redis provider with a private CA, use its `rediss://` URL and set `REDIS_CA_CERT` to the local CA file path. Run locally from `api/` when using a relative path. On Render, upload the certificate as a Secret File and use its absolute mount path, such as `/etc/secrets/thinkbee-ca.crt`. The API and worker verify both the certificate and the hostname.
 - Append `https://macaney.com` to `ALLOWED_ORIGINS`, preserving the existing app origin. Add other Macaney origins only if they serve the page. The API exposes `Retry-After` to allowed browsers.
 - Verify Uvicorn reports each visitor's IP through the hosting platform's trusted proxy configuration. Keep forwarded headers restricted to known proxy addresses or networks and check from two separate networks before enabling traffic. [Uvicorn settings](https://uvicorn.dev/settings/#http)
 - Defaults are five accepted requests per IP (IPv6 /64) per one-hour window and 100 across the site per 24-hour window. Each window starts on its first accepted request. Set `GUEST_ASSISTANT_HOURLY_LIMIT` and `GUEST_ASSISTANT_DAILY_LIMIT` to tune them. Provider failures consume an accepted attempt. If Redis is unavailable, the guest route returns `503` before contacting Gemini.

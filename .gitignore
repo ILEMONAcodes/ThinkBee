@@ -9,6 +9,7 @@ Thumbs.db
 # Environment and secrets
 api/vertex-key.json
 api/vertex.json
+/api/certs/
 .env
 .env.*
 !.env.example

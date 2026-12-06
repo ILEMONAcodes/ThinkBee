@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from redis.asyncio import Redis
+from redis.asyncio import ConnectionPool, Redis
 
 from app.core.config import get_settings
 from app.core.errors import AppError, ErrorResponse, app_error_handler, validation_error_handler
@@ -30,9 +30,16 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     if not settings.guest_assistant_enabled:
         yield
         return
-    async with Redis.from_url(
+    pool = ConnectionPool.from_url(
         settings.redis_url, socket_connect_timeout=2, socket_timeout=2
-    ) as client:
+    )
+    if settings.redis_ca_cert and settings.redis_url.startswith("rediss://"):
+        pool.connection_kwargs.update(
+            ssl_ca_certs=settings.redis_ca_cert,
+            ssl_cert_reqs="required",
+            ssl_check_hostname=True,
+        )
+    async with Redis.from_pool(pool) as client:
         application.state.guest_assistant_redis = client
         yield
 
