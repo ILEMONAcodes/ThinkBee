@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     database_connect_timeout_seconds: float = Field(default=10, gt=0, le=60)
     readiness_timeout_seconds: float = Field(default=5, gt=0, le=30)
     redis_url: str = "redis://localhost:6379/0"
+    redis_ca_cert: str = ""
     allowed_origins: str = "http://localhost:3000"
     supabase_url: str = ""
     supabase_jwt_audience: str = "authenticated"

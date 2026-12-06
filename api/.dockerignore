@@ -7,6 +7,7 @@ tests
 .env
 vertex-key.json
 vertex.json
+certs/
 .env.*
 !.env.example
 *.egg-info
