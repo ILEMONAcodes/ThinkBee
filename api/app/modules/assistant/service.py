@@ -40,6 +40,31 @@ class AssistantService:
     def __init__(self, ai_provider: AIProvider) -> None:
         self.ai_provider = ai_provider
 
+    async def _answer(self, request: QuestionRequest) -> AnswerResult:
+        async with asyncio.timeout(48):
+            answer = await self.ai_provider.answer_question(request)
+        if answer.status == "unavailable":
+            raise AnalysisUnavailable()
+        return answer
+
+    async def answer_guest(self, text: str) -> AnswerResult:
+        try:
+            answer = await self._answer(
+                QuestionRequest(
+                    text="General question from a guest. No farm, weather, or conversation "
+                    "history is available. Base guidance only on the current question.\n"
+                    f"CURRENT QUESTION:\n{text}"
+                )
+            )
+        except Exception as exc:
+            logger.warning("Guest assistant generation failed (%s)", type(exc).__name__)
+            raise AppError(
+                status_code=503,
+                code="ai_unavailable",
+                message="We could not get an answer. Please try again later.",
+            ) from exc
+        return answer.model_copy(update={"context_used": [], "weather_summary": None})
+
     async def create_thread(
         self, db: AsyncSession, user_id: UUID, req: ThreadCreate
     ) -> ThreadResponse:
@@ -260,18 +285,15 @@ class AssistantService:
             thread.title = req.text.strip()[:120]
         thread.updated_at = datetime.now(UTC)
         try:
-            async with asyncio.timeout(48):
-                answer = await self.ai_provider.answer_question(
-                    QuestionRequest(
-                        text=f"{context}\nCURRENT QUESTION:\n{req.text}",
-                        image_keys=req.image_keys,
-                        farm_id=thread.farm_id,
-                        unit_id=thread.unit_id,
-                        thread_id=thread.id,
-                    )
+            answer = await self._answer(
+                QuestionRequest(
+                    text=f"{context}\nCURRENT QUESTION:\n{req.text}",
+                    image_keys=req.image_keys,
+                    farm_id=thread.farm_id,
+                    unit_id=thread.unit_id,
+                    thread_id=thread.id,
                 )
-            if answer.status == "unavailable":
-                raise AnalysisUnavailable()
+            )
         except Exception as exc:
             if isinstance(exc, AnalysisUnavailable):
                 logger.warning(

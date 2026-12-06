@@ -1128,6 +1128,23 @@
         "title": "FarmResponse",
         "type": "object"
       },
+      "GuestQuestion": {
+        "additionalProperties": false,
+        "description": "A standalone public question without account context or attachments.",
+        "properties": {
+          "text": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "GuestQuestion",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -2858,6 +2875,86 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/assistant/guest/ask": {
+      "post": {
+        "description": "Answer from the submitted text with no account or saved conversation.",
+        "operationId": "ask_guest_api_v1_assistant_guest_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestQuestion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Guest assistant is disabled"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid question"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Guest quota reached",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds before retrying",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Guest assistant or AI unavailable"
+          }
+        },
+        "summary": "Ask a standalone guest question",
+        "tags": [
+          "assistant"
+        ]
+      }
+    },
     "/api/v1/assistant/messages/{message_id}/feedback": {
       "post": {
         "description": "Submit feedback on an assistant message.",

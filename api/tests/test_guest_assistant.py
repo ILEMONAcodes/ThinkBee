@@ -1,0 +1,159 @@
+import asyncio
+import os
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
+from uuid import uuid4
+
+import pytest
+from fastapi import FastAPI
+from httpx import ASGITransport, AsyncClient
+from pydantic import SecretStr
+from redis.asyncio import Redis
+from redis.exceptions import ConnectionError
+
+from app.core.config import Settings, get_settings
+from app.core.rate_limits import _GUEST_QUOTA
+from app.main import create_app
+from app.modules.assistant.router import get_assistant_service
+from app.modules.assistant.schemas import AnswerResult, QuestionRequest
+from app.modules.assistant.service import AssistantService
+from app.providers.ai.mock import MockAIProvider
+
+PATH = "/api/v1/assistant/guest/ask"
+MACANEY_ORIGIN = "https://macaney.com"
+
+
+class RecordingProvider(MockAIProvider):
+    def __init__(self) -> None:
+        self.answer = AsyncMock(side_effect=super().answer_question)
+
+    async def answer_question(self, req: QuestionRequest) -> AnswerResult:
+        result: AnswerResult = await self.answer(req)
+        return result
+
+
+@pytest.fixture
+def guest(
+    monkeypatch: pytest.MonkeyPatch,
+) -> tuple[FastAPI, Settings, AsyncMock, RecordingProvider]:
+    settings = Settings(
+        _env_file=None,
+        allowed_origins=MACANEY_ORIGIN,
+        guest_assistant_enabled=True,
+        guest_assistant_ip_hash_secret=SecretStr("guest-test-key-" * 3),
+    )
+    monkeypatch.setattr("app.main.get_settings", lambda: settings)
+    app = create_app()
+    quota = AsyncMock(return_value=0)
+    provider = RecordingProvider()
+    app.state.guest_assistant_redis = SimpleNamespace(eval=quota)
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides[get_assistant_service] = lambda: AssistantService(provider)
+    return app, settings, quota, provider
+
+
+async def test_accepts_only_public_text_without_creating_or_reading_an_account(
+    guest: tuple[FastAPI, Settings, AsyncMock, RecordingProvider],
+) -> None:
+    app, _, quota, provider = guest
+    async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
+        body = {"text": "  How should I store harvested honey?  "}
+        result = await client.post(
+            PATH, json=body, headers={"Origin": MACANEY_ORIGIN, "X-Forwarded-For": "203.0.113.1"}
+        )
+        assert result.status_code == 200
+        payload = result.json()
+        assert payload["confidence"] and payload["warnings"]
+        assert payload["context_used"] == []
+        assert payload["weather_summary"] is None
+        assert result.headers["cache-control"] == "no-store"
+        assert result.headers["access-control-allow-origin"] == MACANEY_ORIGIN
+        question = provider.answer.await_args_list[-1].args[0]
+        assert question.text.endswith(body["text"].strip())
+        assert question.farm_id is None
+        assert question.unit_id is None
+        assert question.thread_id is None
+        assert question.image_keys is None
+
+        visitor_key = quota.await_args_list[-1].args[2]
+        assert "127.0.0.1" not in visitor_key
+        assert (await client.post(PATH, json=body)).status_code == 200
+        assert quota.await_args_list[-1].args[2] == visitor_key
+        assert quota.await_args_list[-1].args[-4:] == ("5", "100", "3600", "86400")
+
+        for invalid in [
+            {"text": "  "},
+            {"text": "a" * 1001},
+            {"text": "hi", "image_keys": []},
+            {"text": "hi", "farm_id": str(uuid4())},
+        ]:
+            assert (await client.post(PATH, json=invalid)).status_code == 422
+        assert provider.answer.await_count == quota.await_count == 2
+        assert (await client.get("/api/v1/assistant/threads")).status_code == 401
+
+
+async def test_rejects_a_guest_question_before_ai_when_over_quota_or_redis_fails(
+    guest: tuple[FastAPI, Settings, AsyncMock, RecordingProvider],
+) -> None:
+    app, settings, quota, provider = guest
+    async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
+        body = {"text": "How should I store harvested honey?"}
+        quota.return_value = 85
+        response = await client.post(PATH, json=body, headers={"Origin": MACANEY_ORIGIN})
+        assert response.status_code == 429
+        assert response.headers["retry-after"] == "85"
+        assert response.headers["access-control-expose-headers"] == "Retry-After"
+        assert response.json()["error"]["fields"]["retry_after_seconds"] == 85
+
+        quota.side_effect = ConnectionError("Redis unavailable")
+        response = await client.post(PATH, json=body)
+        assert response.status_code == 503
+        assert response.json()["error"]["code"] == "guest_unavailable"
+
+        settings.guest_assistant_enabled = False
+        response = await client.post(PATH, json=body)
+        assert response.status_code == 404
+        assert response.json()["error"]["code"] == "guest_disabled"
+        assert quota.await_count == 2
+        provider.answer.assert_not_awaited()
+
+
+async def test_guest_provider_errors_use_public_error_without_echoing_the_question(
+    guest: tuple[FastAPI, Settings, AsyncMock, RecordingProvider],
+) -> None:
+    app, _, _, provider = guest
+    text = "private text submitted in a guest question"
+    provider.answer.side_effect = RuntimeError(text)
+    async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
+        response = await client.post(PATH, json={"text": text})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "ai_unavailable"
+    assert text not in response.text
+    assert "saved" not in response.text
+
+
+async def test_redis_quota_is_atomic_across_visitors() -> None:
+    url = os.getenv("TEST_REDIS_URL")
+    if not url:
+        pytest.skip("Set TEST_REDIS_URL to run the Redis quota integration test.")
+    namespace = uuid4().hex
+    first, second, site = (f"thinkbee:test:{{{namespace}}}:{name}" for name in ("a", "b", "site"))
+    async with Redis.from_url(url) as redis:
+        try:
+            responses = await asyncio.gather(
+                *(redis.eval(_GUEST_QUOTA, 2, first, site, 5, 7, 60, 120) for _ in range(20))
+            )
+            assert responses.count(0) == 5
+            assert all(0 <= seconds <= 60 for seconds in responses)
+            assert await redis.get(site) == b"5"
+            responses = await asyncio.gather(
+                *(redis.eval(_GUEST_QUOTA, 2, second, site, 5, 7, 60, 120) for _ in range(10))
+            )
+            assert responses.count(0) == 2
+            assert all(0 <= seconds <= 120 for seconds in responses)
+            assert await redis.get(site) == b"7"
+            assert await redis.get(second) == b"2"
+            assert 0 < await redis.ttl(first) <= 60
+            assert 0 < await redis.ttl(site) <= 120
+        finally:
+            await redis.delete(first, second, site)

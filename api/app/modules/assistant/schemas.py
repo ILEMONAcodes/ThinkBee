@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 
 class QuestionRequest(BaseModel):
@@ -16,6 +16,14 @@ class QuestionRequest(BaseModel):
     image_keys: list[str] | None = None
     thread_id: UUID | None = None
     client_id: UUID | None = None
+
+
+class GuestQuestion(BaseModel):
+    """A standalone public question without account context or attachments."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
 
 class AnswerResult(BaseModel):

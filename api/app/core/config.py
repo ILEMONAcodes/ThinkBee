@@ -47,6 +47,10 @@ class Settings(BaseSettings):
         pattern=r"^[a-z][a-z0-9-]*$",
     )
     google_application_credentials: str = ""
+    guest_assistant_enabled: bool = False
+    guest_assistant_ip_hash_secret: SecretStr = SecretStr("")
+    guest_assistant_hourly_limit: int = Field(default=5, ge=1)
+    guest_assistant_daily_limit: int = Field(default=100, ge=1)
     ai_history_messages: int = Field(default=20, ge=2, le=100)
     ai_history_chars: int = Field(default=16000, ge=1000, le=100000)
     gemini_model: str = "gemini-3.8-flash"

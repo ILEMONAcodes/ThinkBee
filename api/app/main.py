@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from redis.asyncio import Redis
 
 from app.core.config import get_settings
 from app.core.errors import AppError, ErrorResponse, app_error_handler, validation_error_handler
@@ -24,8 +25,16 @@ class HealthResponse(BaseModel):
 
 
 @asynccontextmanager
-async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    yield
+async def lifespan(application: FastAPI) -> AsyncIterator[None]:
+    settings = get_settings()
+    if not settings.guest_assistant_enabled:
+        yield
+        return
+    async with Redis.from_url(
+        settings.redis_url, socket_connect_timeout=2, socket_timeout=2
+    ) as client:
+        application.state.guest_assistant_redis = client
+        yield
 
 
 def create_app() -> FastAPI:
@@ -43,6 +52,7 @@ def create_app() -> FastAPI:
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["Retry-After"],
     )
     application.add_exception_handler(AppError, app_error_handler)
     application.add_exception_handler(RequestValidationError, validation_error_handler)
