@@ -8,7 +8,7 @@ Base: `/api/v1`. JSON. Authenticated requests use `Authorization: Bearer <supaba
 
 `message` is always plain language, safe to show. FastAPI generates the OpenAPI schema; this file lists the intended surface. If code and this file differ, fix the file in the same PR.
 
-The generated OpenAPI document defines an HTTP bearer security scheme with `bearerFormat: JWT` and applies it to protected operations. Health endpoints and any future public metadata endpoints explicitly opt out.
+The generated OpenAPI document defines an HTTP bearer security scheme with `bearerFormat: JWT` and applies it to protected operations. Health endpoints and the guest assistant are public.
 
 Health endpoints are outside `/api/v1`: `GET /health/live` returns `200 {status: ok}` when the process runs. `GET /health/ready` checks database connectivity and the user/profile schema without fetching farmer data. It returns `200 {status: ready}` or `503 account_store_unavailable`; its deadline is `READINESS_TIMEOUT_SECONDS` (default 5). Database connections have a separate `DATABASE_CONNECT_TIMEOUT_SECONDS` deadline (default 10).
 
@@ -66,6 +66,32 @@ Implemented farm operations are owner-only, including for admins. Missing and ot
 - Creates return `201` with the saved object, including its UUIDv7 ID, client ID and timestamps. Units include `farm_id`. Retrying an existing client ID in the same owner/farm scope returns the stored object without applying the retry's fields. Concurrent creation is serialized with account deletion and capacity checks. Caps default to 20 farms per user and 200 units per farm; retries still succeed at the cap.
 - `GET /farms` and `GET /farms/{id}/units` accept `cursor` (UUID) and `limit`. Responses are `{items, next_cursor}` ordered by ID; the final page has a null cursor. Default page size is 50, maximum 100, configurable. `GET /farms/{id}` returns the farm, with exact coordinates only to its owner.
 - Deletes return `204`; deleting a farm cascades to its units. A retry for an absent item returns `404`, which a deletion outbox can treat as already removed. Creation retries are deduplicated while the resource exists; clients must process a resource's writes in order and discard pending creates after a confirmed deletion.
+
+## Guest Ask ThinkBee for Macaney
+
+Send `POST /api/v1/assistant/guest/ask` to the ThinkBee API host over HTTPS. The Macaney page can call this route directly with `Content-Type: application/json`.
+
+```json
+{"text": "How should I store harvested honey?"}
+```
+
+Send only `text`, which must contain 1 to 1,000 characters after trimming. Each submission is a standalone question. The API uses the same Gemini answer validation and safety checks as the signed-in assistant. It sends the question to Gemini and stores no guest thread, question, photo or answer in ThinkBee. Quota counters contain no question text.
+
+| Status | What the Macaney page should do |
+| --- | --- |
+| `200` | Render the `AnswerResult` fields `answer`, `confidence`, `warnings`, `next_steps`, and any `follow_up_questions`. The `status` field distinguishes an answer, clarification, and refusal. Render these as text. |
+| `422` | Keep the question in the composer and show `error.message`. |
+| `429` | Show `error.message`, disable resubmission for the seconds in `Retry-After` (also `error.fields.retry_after_seconds`), and offer a link to the ThinkBee app at `/ask` on the app domain. |
+| `404`, `503` | The guest feature is disabled or temporarily unavailable. Show `error.message` and keep the typed question available. |
+
+Only this guest endpoint is required for the Macaney chat box. The browser sends no cookies or bearer token. The app link opens the signed-in assistant for photos, farm context, and saved conversations.
+
+### Deployment
+
+- Set `REDIS_URL` to the shared Redis service. Generate a backend-only `GUEST_ASSISTANT_IP_HASH_SECRET` with `openssl rand -hex 32` and use the same value on all API instances. Enable the route with `GUEST_ASSISTANT_ENABLED=true`.
+- Append `https://macaney.com` to `ALLOWED_ORIGINS`, preserving the existing app origin. Add other Macaney origins only if they serve the page. The API exposes `Retry-After` to allowed browsers.
+- Verify Uvicorn reports each visitor's IP through the hosting platform's trusted proxy configuration. Keep forwarded headers restricted to known proxy addresses or networks and check from two separate networks before enabling traffic. [Uvicorn settings](https://uvicorn.dev/settings/#http)
+- Defaults are five accepted requests per IP (IPv6 /64) per one-hour window and 100 across the site per 24-hour window. Each window starts on its first accepted request. Set `GUEST_ASSISTANT_HOURLY_LIMIT` and `GUEST_ASSISTANT_DAILY_LIMIT` to tune them. Provider failures consume an accepted attempt. If Redis is unavailable, the guest route returns `503` before contacting Gemini.
 
 ## Scans and assistant
 - `POST /uploads/presign` {purpose: scan|chat_image|chat_audio|avatar, content_type, bytes} -> {upload_url, key}

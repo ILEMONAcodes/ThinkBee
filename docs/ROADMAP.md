@@ -145,6 +145,7 @@ on port 55449 because shutdown permission was declined; stop it when permitted:
 - [ ] BE: `AIProvider` interface and Gemini implementation, structured scan output, prompt versioning
 - [x] BE: authenticated photo uploads, server-side EXIF stripping and resize, saved scan results and scan follow-ups
 - [ ] BE: assistant thread endpoint with streaming
+- [x] BE: add a text-only Macaney guest assistant with shared safety checks and Redis quotas
 - [ ] BE: safety post-checks (required warning fields, confidence present)
 - [ ] BE: WeatherProvider interface, OpenMeteo implementation, Redis geohash caching
 - [ ] BE: Location-aware context builder for Gemini prompts (GPS + Farm location + Weather)

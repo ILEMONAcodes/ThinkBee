@@ -4,13 +4,17 @@ from collections.abc import AsyncIterator
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import Settings, get_settings
+from app.core.errors import AppError, ErrorResponse
+from app.core.rate_limits import enforce_guest_quota
 from app.db.session import get_session
 from app.modules.assistant.schemas import (
     AnswerResult,
+    GuestQuestion,
     MessageCreate,
     MessageResponse,
     QuestionRequest,
@@ -27,6 +31,49 @@ router = APIRouter(prefix="/assistant", tags=["assistant"])
 def get_assistant_service() -> AssistantService:
     """Use the same Vertex provider as scan follow-ups."""
     return AssistantService(GeminiProvider())
+
+
+@router.post(
+    "/guest/ask",
+    response_model=AnswerResult,
+    summary="Ask a standalone guest question",
+    responses={
+        404: {"model": ErrorResponse, "description": "Guest assistant is disabled"},
+        422: {"model": ErrorResponse, "description": "Invalid question"},
+        429: {
+            "model": ErrorResponse,
+            "description": "Guest quota reached",
+            "headers": {
+                "Retry-After": {
+                    "description": "Seconds before retrying",
+                    "schema": {"type": "integer"},
+                }
+            },
+        },
+        503: {"model": ErrorResponse, "description": "Guest assistant or AI unavailable"},
+    },
+)
+async def ask_guest(
+    req: GuestQuestion,
+    request: Request,
+    response: Response,
+    settings: Settings = Depends(get_settings),
+    service: AssistantService = Depends(get_assistant_service),
+) -> AnswerResult:
+    """Answer from the submitted text with no account or saved conversation."""
+    if not settings.guest_assistant_enabled:
+        raise AppError(
+            status_code=404,
+            code="guest_disabled",
+            message="The guest assistant is not enabled.",
+        )
+    await enforce_guest_quota(
+        getattr(request.app.state, "guest_assistant_redis", None),
+        request.client.host if request.client else None,
+        settings,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return await service.answer_guest(req.text)
 
 
 @router.post("/threads", response_model=ThreadResponse, status_code=status.HTTP_201_CREATED)
