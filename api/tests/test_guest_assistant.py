@@ -118,6 +118,29 @@ async def test_rejects_a_guest_question_before_ai_when_over_quota_or_redis_fails
         provider.answer.assert_not_awaited()
 
 
+async def test_guest_redis_deadline_fails_closed_and_logs_only_error_type(
+    guest: tuple[FastAPI, Settings, AsyncMock, RecordingProvider],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    app, settings, quota, provider = guest
+    settings.guest_assistant_redis_timeout_seconds = 0.01
+
+    async def delayed_quota(*args: object) -> int:
+        await asyncio.sleep(1)
+        return 0
+
+    quota.side_effect = delayed_quota
+    private_question = "How should I store a harvest from my farm?"
+    async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
+        response = await client.post(PATH, json={"text": private_question})
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "guest_unavailable"
+    assert "error=TimeoutError" in caplog.text
+    assert private_question not in caplog.text
+    assert "127.0.0.1" not in caplog.text
+    provider.answer.assert_not_awaited()
+
+
 async def test_guest_provider_errors_use_public_error_without_echoing_the_question(
     guest: tuple[FastAPI, Settings, AsyncMock, RecordingProvider],
 ) -> None:
