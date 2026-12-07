@@ -15,9 +15,7 @@ async def account_deletion_job(ctx: dict[str, Any]) -> int:
 
 def worker_redis_settings(settings: Settings) -> RedisSettings:
     connection = RedisSettings.from_dsn(settings.redis_url)
-    if connection.ssl and settings.redis_ca_cert:
-        connection.ssl_ca_certs = settings.redis_ca_cert
-        connection.ssl_cert_reqs = "required"
+    if connection.ssl:
         connection.ssl_check_hostname = True
     return connection
 

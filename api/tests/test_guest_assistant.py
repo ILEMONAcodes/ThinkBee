@@ -1,4 +1,5 @@
 import asyncio
+import json
 import os
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
@@ -6,13 +7,14 @@ from uuid import uuid4
 
 import pytest
 from fastapi import FastAPI
-from httpx import ASGITransport, AsyncClient
+from httpx import ASGITransport, AsyncClient, MockTransport, Request, Response
 from pydantic import SecretStr
 from redis.asyncio import Redis
 from redis.exceptions import ConnectionError
 
 from app.core.config import Settings, get_settings
 from app.core.rate_limits import _GUEST_QUOTA
+from app.core.upstash import UpstashQuotaClient
 from app.main import create_app
 from app.modules.assistant.router import get_assistant_service
 from app.modules.assistant.schemas import AnswerResult, QuestionRequest
@@ -161,6 +163,52 @@ async def test_guest_provider_errors_log_safe_details_without_echoing_private_da
     assert "reason=provider_unavailable; provider_status=403; cause=RuntimeError" in caplog.text
     assert text not in caplog.text
     assert provider_error not in caplog.text
+
+
+async def test_guest_quota_uses_one_atomic_upstash_request_and_fails_closed(
+    guest: tuple[FastAPI, Settings, AsyncMock, RecordingProvider],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    app, _, _, provider = guest
+    calls = 0
+
+    def upstash(request: Request) -> Response:
+        nonlocal calls
+        calls += 1
+        assert request.method == "POST" and request.url.path == "/"
+        assert request.headers["Authorization"] == "Bearer test-token"
+        command = json.loads(request.content)
+        assert command[:3] == ["EVAL", _GUEST_QUOTA, 2]
+        assert command[3].startswith("thinkbee:{guest-assistant}:visitor:")
+        assert command[4:] == ["thinkbee:{guest-assistant}:site", "5", "100", "3600", "86400"]
+        if calls == 1:
+            return Response(200, json={"result": 0})
+        if calls == 2:
+            return Response(200, json={"result": 180})
+        return Response(401, json={"error": "private upstream response"})
+
+    async with (
+        AsyncClient(
+            transport=MockTransport(upstash),
+            base_url="https://redis.upstash.io",
+            headers={"Authorization": "Bearer test-token"},
+        ) as quota_client,
+        AsyncClient(transport=ASGITransport(app), base_url="http://test") as client,
+    ):
+        app.state.guest_assistant_redis = UpstashQuotaClient(quota_client)
+        body = {"text": "How should I store harvested honey?"}
+        assert (await client.post(PATH, json=body)).status_code == 200
+        limited = await client.post(PATH, json=body)
+        assert limited.status_code == 429
+        assert limited.headers["retry-after"] == "180"
+        failed = await client.post(PATH, json=body)
+        assert failed.status_code == 503
+        assert failed.json()["error"]["code"] == "guest_unavailable"
+
+    assert calls == 3
+    assert provider.answer.await_count == 1
+    assert "test-token" not in caplog.text
+    assert "private upstream response" not in caplog.text
 
 
 async def test_redis_quota_is_atomic_across_visitors() -> None:
