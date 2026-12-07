@@ -30,6 +30,7 @@ Open decisions from the PRD never block work. Each has a working default. Put th
 
 | Date | Decision | Reason |
 | --- | --- | --- |
+| 2026-12-07 | Connect ThinkBee to Upstash Redis | Use the Upstash Redis SDK for the server-side web client and the existing HTTP client for the API quota check. Keep both quotas in one atomic Lua script. Local development and ARQ can use a native Redis connection. |
 | 2026-12-06 | Offer a standalone guest assistant on Macaney | Use the existing Gemini safety path for text questions without account access or persistent threads. Redis enforces atomic per-network and site-wide quotas. Deployment enables the public route explicitly. |
 | 2026-12-05 | Replace the scan wizard with Ask ThinkBee | Text and new photo checks use the existing private assistant thread and local outbox. Hive and crop starters and farm context are optional. Saved scan results and follow-ups remain available in Records. |
 | 2026-11-30 | Keep scan conversations, general AI history and confirmed field logs in Records | User approved the plan before implementation. Records uses Timeline and AI conversations; Home links to Ask Think Bee, while Chats remains human conversations. One thread per scan; general discussions have optional owned farm/unit context. Automatic history is distinct from confirmed work logs. Save structured answers and bound recent context; never infer legacy scan/thread links or send exact farm coordinates. Questions and logs enter an account-scoped local outbox first; retries carry stable client IDs. Reminders remain a later task. |

@@ -12,6 +12,7 @@ from redis.exceptions import RedisError
 
 from app.core.config import Settings
 from app.core.errors import AppError
+from app.core.upstash import UpstashQuotaClient
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +47,7 @@ def guest_unavailable() -> AppError:
 
 
 async def enforce_guest_quota(
-    redis: Redis | None, client_host: str | None, settings: Settings
+    redis: Redis | UpstashQuotaClient | None, client_host: str | None, settings: Settings
 ) -> None:
     secret = settings.guest_assistant_ip_hash_secret.get_secret_value()
     if redis is None:
