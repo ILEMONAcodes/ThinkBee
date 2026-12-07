@@ -176,6 +176,13 @@ schemas and server safety validation are unchanged. Restart the API after editin
 its environment; mirror these settings on the deployed service. Local verification
 does not confirm hosted configuration or a successful hosted scan.
 
+To exercise the guest answer path with your local Vertex settings,
+run `python -m scripts.check_vertex_ai --guest` from `api/`. It calls Vertex once
+for the sample question, with the provider's normal retry for invalid output.
+It bypasses guest quotas and stores no conversation. Both guest and signed-in
+assistant failures log the controlled reason, provider HTTP status, and
+exception class without recording the question or raw provider response.
+
 ## Records and conversation deployment
 
 Run `alembic upgrade head` before deploying the new web client. Migration

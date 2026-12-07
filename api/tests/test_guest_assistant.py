@@ -17,6 +17,7 @@ from app.main import create_app
 from app.modules.assistant.router import get_assistant_service
 from app.modules.assistant.schemas import AnswerResult, QuestionRequest
 from app.modules.assistant.service import AssistantService
+from app.providers.ai.gemini import AnalysisUnavailable
 from app.providers.ai.mock import MockAIProvider
 
 PATH = "/api/v1/assistant/guest/ask"
@@ -141,18 +142,25 @@ async def test_guest_redis_deadline_fails_closed_and_logs_only_error_type(
     provider.answer.assert_not_awaited()
 
 
-async def test_guest_provider_errors_use_public_error_without_echoing_the_question(
+async def test_guest_provider_errors_log_safe_details_without_echoing_private_data(
     guest: tuple[FastAPI, Settings, AsyncMock, RecordingProvider],
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     app, _, _, provider = guest
     text = "private text submitted in a guest question"
-    provider.answer.side_effect = RuntimeError(text)
+    provider_error = "private raw provider message"
+    failure = AnalysisUnavailable("provider_unavailable", 403)
+    failure.__cause__ = RuntimeError(provider_error)
+    provider.answer.side_effect = failure
     async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
         response = await client.post(PATH, json={"text": text})
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "ai_unavailable"
     assert text not in response.text
     assert "saved" not in response.text
+    assert "reason=provider_unavailable; provider_status=403; cause=RuntimeError" in caplog.text
+    assert text not in caplog.text
+    assert provider_error not in caplog.text
 
 
 async def test_redis_quota_is_atomic_across_visitors() -> None:

@@ -36,6 +36,19 @@ def unavailable() -> AppError:
     )
 
 
+def _log_generation_failure(label: str, exc: Exception) -> None:
+    if isinstance(exc, AnalysisUnavailable):
+        logger.warning(
+            "%s generation failed (reason=%s; provider_status=%s; cause=%s)",
+            label,
+            exc.reason,
+            exc.provider_status,
+            type(exc.__cause__ or exc).__name__,
+        )
+    else:
+        logger.warning("%s generation failed (%s)", label, type(exc).__name__)
+
+
 class AssistantService:
     def __init__(self, ai_provider: AIProvider) -> None:
         self.ai_provider = ai_provider
@@ -57,7 +70,7 @@ class AssistantService:
                 )
             )
         except Exception as exc:
-            logger.warning("Guest assistant generation failed (%s)", type(exc).__name__)
+            _log_generation_failure("Guest assistant", exc)
             raise AppError(
                 status_code=503,
                 code="ai_unavailable",
@@ -295,15 +308,7 @@ class AssistantService:
                 )
             )
         except Exception as exc:
-            if isinstance(exc, AnalysisUnavailable):
-                logger.warning(
-                    "Assistant generation failed (reason=%s; provider_status=%s; cause=%s)",
-                    exc.reason,
-                    exc.provider_status,
-                    type(exc.__cause__ or exc).__name__,
-                )
-            else:
-                logger.warning("Assistant generation failed (%s)", type(exc).__name__)
+            _log_generation_failure("Assistant", exc)
             await db.commit()
             raise unavailable() from exc
         user_msg.state = "sent"

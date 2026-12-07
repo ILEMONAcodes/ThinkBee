@@ -9,6 +9,8 @@ import httpx
 from google.genai.errors import APIError
 from pydantic import BaseModel
 
+from app.core.errors import AppError
+from app.modules.assistant.service import AssistantService
 from app.modules.scans.schemas import ScanRequest
 from app.providers.ai.gemini import AnalysisUnavailable, GeminiProvider
 from app.providers.storage.scan_images import ScanPhotoStorage
@@ -26,14 +28,22 @@ class LocalPhotoStorage(ScanPhotoStorage):
         return await asyncio.to_thread(self.photo.read_bytes)
 
 
-async def check(photo: Path | None) -> int:
+async def check(photo: Path | None, *, guest: bool = False) -> int:
     provider = GeminiProvider(storage=LocalPhotoStorage(photo) if photo else None)
     print(
         f"Vertex AI: project={provider.settings.google_cloud_project} "
         f"location={provider.settings.google_cloud_location} model={provider.settings.gemini_model}"
     )
     try:
-        if photo:
+        if guest:
+            answer = await AssistantService(provider).answer_guest(
+                "What container should I use to store harvested honey?"
+            )
+            if answer.status != "answered" or not answer.answer:
+                print(f"Guest question returned {answer.status}.")
+                return 1
+            print("Guest question passed structured JSON validation and the safety checks.")
+        elif photo:
             result = await provider.analyze_scan(
                 ScanRequest(subject="crop", image_keys=["local-probe"], client_id=uuid4())
             )
@@ -52,6 +62,9 @@ async def check(photo: Path | None) -> int:
                 return 1
             print("Live response passed structured JSON validation.")
         return 0
+    except AppError as exc:
+        print(f"Guest question failed: {exc.code}. Check the provider reason logged above.")
+        return 1
     except (AnalysisUnavailable, OSError) as exc:
         cause = exc.__cause__ or exc
         if isinstance(cause, APIError):
@@ -66,9 +79,11 @@ async def check(photo: Path | None) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--photo", type=Path, help="Optional normalized WebP crop photo.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--photo", type=Path, help="Optional normalized WebP crop photo.")
+    mode.add_argument("--guest", action="store_true", help="Ask a sample guest question.")
     args = parser.parse_args()
-    raise SystemExit(asyncio.run(check(args.photo)))
+    raise SystemExit(asyncio.run(check(args.photo, guest=args.guest)))
 
 
 if __name__ == "__main__":
