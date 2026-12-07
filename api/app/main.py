@@ -30,8 +30,9 @@ async def lifespan(application: FastAPI) -> AsyncIterator[None]:
     if not settings.guest_assistant_enabled:
         yield
         return
+    redis_timeout = settings.guest_assistant_redis_timeout_seconds
     pool = ConnectionPool.from_url(
-        settings.redis_url, socket_connect_timeout=2, socket_timeout=2
+        settings.redis_url, socket_connect_timeout=redis_timeout, socket_timeout=redis_timeout
     )
     if settings.redis_ca_cert and settings.redis_url.startswith("rediss://"):
         pool.connection_kwargs.update(

@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     guest_assistant_ip_hash_secret: SecretStr = SecretStr("")
     guest_assistant_hourly_limit: int = Field(default=5, ge=1)
     guest_assistant_daily_limit: int = Field(default=100, ge=1)
+    guest_assistant_redis_timeout_seconds: float = Field(default=8, gt=0, le=15)
     ai_history_messages: int = Field(default=20, ge=2, le=100)
     ai_history_chars: int = Field(default=16000, ge=1000, le=100000)
     gemini_model: str = "gemini-3.8-flash"

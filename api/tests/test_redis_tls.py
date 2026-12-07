@@ -13,6 +13,7 @@ async def test_guest_redis_uses_the_configured_ca_and_verifies_the_hostname(
         guest_assistant_enabled=True,
         redis_url="rediss://localhost:6380/0?ssl_cert_reqs=none&ssl_check_hostname=false",
         redis_ca_cert="certs/redis.crt",
+        guest_assistant_redis_timeout_seconds=8.5,
     )
     monkeypatch.setattr("app.main.get_settings", lambda: settings)
     app = create_app()
@@ -22,6 +23,7 @@ async def test_guest_redis_uses_the_configured_ca_and_verifies_the_hostname(
         assert options["ssl_ca_certs"] == settings.redis_ca_cert
         assert options["ssl_cert_reqs"] == "required"
         assert options["ssl_check_hostname"] is True
+        assert options["socket_connect_timeout"] == options["socket_timeout"] == 8.5
 
 
 def test_worker_uses_the_configured_ca_for_tls() -> None:
