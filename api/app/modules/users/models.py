@@ -90,7 +90,9 @@ class ChatProfile(TimestampMixin, Base):
 
 
 Index(
-    "uq_chat_profiles_display_name_ci", func.lower(func.trim(ChatProfile.display_name)), unique=True
+    "uq_chat_profiles_display_name_ci",
+    func.lower(func.btrim(ChatProfile.display_name)),
+    unique=True,
 )
 
 

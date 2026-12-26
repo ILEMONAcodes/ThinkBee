@@ -67,7 +67,7 @@ def upgrade() -> None:
     op.create_index(
         "uq_chat_profiles_display_name_ci",
         "chat_profiles",
-        [sa.text("lower(trim(display_name))")],
+        [sa.text("lower(btrim(display_name))")],
         unique=True,
     )
 
