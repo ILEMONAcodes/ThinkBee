@@ -22,5 +22,11 @@ export function isNavigationItemActive(pathname: string, href: string): boolean 
 }
 
 export function isImmersiveRoute(pathname: string): boolean {
-  return pathname === "/scan" || pathname.startsWith("/scan/");
+  return (
+    pathname === "/ask"
+    || pathname.startsWith("/ask/")
+    || pathname === "/scan"
+    || pathname.startsWith("/scan/")
+    || pathname.startsWith("/chats/")
+  );
 }
