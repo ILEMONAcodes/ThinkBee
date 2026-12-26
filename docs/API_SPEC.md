@@ -35,6 +35,7 @@ Application routes use `require_current_user`. Bootstrap and account deletion us
 ## Me and profiles
 - `GET /me`, `PATCH /me`
 - `GET /me/chat-profile`, `PATCH /me/chat-profile`
+- `GET /community-profiles/{member_id}` (public fields with privacy controls applied)
 - `GET /users/{farmer_id}` (public chat profile only)
 - `GET /users/search?q=` (farmer ID)
 - `POST /blocks/{user_id}`, `DELETE /blocks/{user_id}`, `GET /blocks`
@@ -42,8 +43,10 @@ Application routes use `require_current_user`. Bootstrap and account deletion us
 Implemented owner profile operations:
 - `PATCH /me` accepts `{locale}` from `SUPPORTED_LOCALES` (default `en-NG`) and returns the private account summary. Identity, status and admin fields are not editable.
 - `GET /me/chat-profile` returns `404 profile_not_found` until the owner creates it.
-- `PATCH /me/chat-profile` creates or updates the owner's profile. `display_name` is required on creation. Editable fields: `display_name` (1–80 characters), `bio` (up to 280), `area_state`, `area_lga`, `show_crops` and `show_hive_type`. Display name and bio cannot be null; an empty bio clears it. Setting both area fields to null hides the area. LGA requires a state. Visibility flags default to false and farm details are never copied into this profile automatically.
-- Profile responses contain those fields plus `photo_key`, `created_at`, `updated_at`; they contain no email, identity subject or exact coordinates. Avatar assignment awaits the validated upload pipeline, so clients cannot submit `photo_key` yet. Public profile lookup, search and blocking remain phase 4 work.
+- `PATCH /me/chat-profile` creates or updates the owner's profile. Creation requires a full name, a globally unique nickname, country code, experience level and hive count. Nicknames accept 3–30 ASCII letters, numbers, dots, underscores or hyphens; uniqueness is case-insensitive. Country codes use ISO 3166-1 alpha-2. Hive counts range from zero to one million.
+- The owner can edit their bio, state/region, organisation and visibility for experience, hive count and organisation. Country and nickname appear in community messages. Experience visibility defaults on; hive count and organisation default off. `community_welcome_seen` controls the one-time post-setup community welcome screen.
+- `GET /community-profiles/{member_id}` returns only nickname, profile photo, country code and optional experience, hive count and organisation after applying the owner's visibility choices. Full name, email, exact farm coordinates and other private registration data never appear in this response or message metadata.
+- Profile responses contain private full name and owner-editable fields for the authenticated owner, plus `created_at` and `updated_at`. Avatar assignment awaits the validated upload pipeline, so clients cannot submit `photo_key` yet.
 - All input objects reject unknown fields. Empty patches and invalid values return `422` using the shared error envelope, without echoing submitted values.
 
 Account deletion:

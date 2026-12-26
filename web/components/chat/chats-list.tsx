@@ -1,7 +1,5 @@
 "use client";
 
-import { Users, PlusCircle } from "@phosphor-icons/react/dist/ssr";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { ChatSpaceCard } from "@/components/chat/chat-space-card";
 
@@ -65,16 +63,7 @@ export function ChatsList({ spaces, mySpaceIds, isLoading = false }: ChatsListPr
       )}
 
       <div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold">{t("discoverSpaces")}</h2>
-          <Link
-            href="/chats/create"
-            className="inline-flex min-h-12 items-center gap-2 rounded-pill bg-accent px-4 py-2 text-sm font-semibold text-on-accent hover:bg-accent-press"
-          >
-            <PlusCircle size={18} aria-hidden="true" />
-            {t("createSpace")}
-          </Link>
-        </div>
+        <h2 className="font-semibold">{t("discoverSpaces")}</h2>
         <div className="mt-4 grid max-w-5xl gap-4 sm:grid-cols-2 sm:gap-5">
           {otherSpaces.length > 0 ? (
             otherSpaces.map((space) => (
@@ -85,20 +74,7 @@ export function ChatsList({ spaces, mySpaceIds, isLoading = false }: ChatsListPr
                 cover={space.cover ?? space.avatar_key}
               />
             ))
-          ) : (
-            <div className="col-span-full rounded-lg bg-raised p-8 text-center shadow-card">
-              <Users className="mx-auto size-16 text-muted" aria-hidden="true" />
-              <h3 className="mt-4 font-display text-xl">{t("noSpacesTitle")}</h3>
-              <p className="mt-2 text-subtle">{t("noSpacesBody")}</p>
-              <Link
-                href="/chats/create"
-                className="mt-5 inline-flex items-center gap-2 rounded-pill bg-accent px-4 py-2 text-sm font-semibold text-on-accent"
-              >
-                <PlusCircle size={18} aria-hidden="true" />
-                {t("createFirstSpace")}
-              </Link>
-            </div>
-          )}
+          ) : null}
         </div>
       </div>
     </section>

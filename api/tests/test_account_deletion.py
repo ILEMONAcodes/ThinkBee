@@ -25,7 +25,16 @@ async def test_delete_purges_only_owner_and_blocks_old_token(
 ) -> None:
     owner, other = account_clients.owner, account_clients.other
     owner_id = UUID((await owner.get("/api/v1/me")).json()["id"])
-    await owner.patch("/api/v1/me/chat-profile", json={"display_name": "Ada"})
+    await owner.patch(
+        "/api/v1/me/chat-profile",
+        json={
+            "display_name": "Ada",
+            "full_name": "Ada Farmer",
+            "country_code": "NG",
+            "experience_level": "beginner",
+            "hive_count": 0,
+        },
+    )
     farm_id = await add_farm(owner, lat=7.3, lng=3.9)
     await owner.post(f"/api/v1/farms/{farm_id}/units", json=unit_payload())
     other_farm = await add_farm(other)

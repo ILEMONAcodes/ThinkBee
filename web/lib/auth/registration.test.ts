@@ -21,7 +21,7 @@ it("creates an isolated, nonpersistent signup session without requesting an emai
   expect(createClient).toHaveBeenCalledWith("https://auth.example.test", "public-test-key", {
     auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: expect.stringMatching(/^thinkbee-registration-/) },
   });
-  expect(auth.signUp).toHaveBeenCalledExactlyOnceWith({ email: "a@example.test", password: "test password", options: { data: { display_name: "Ada", chat_age_confirmed: true } } });
+  expect(auth.signUp).toHaveBeenCalledExactlyOnceWith({ email: "a@example.test", password: "test password", options: { data: { full_name: "Ada", chat_age_confirmed: true } } });
   expect(auth.dispose).toHaveBeenCalledOnce();
 });
 

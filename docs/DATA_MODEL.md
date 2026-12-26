@@ -5,7 +5,7 @@ PostgreSQL. UUID primary keys (v7). `created_at`, `updated_at` on every table. S
 ## Identity
 - `users`: id, supabase_user_id (unique, Supabase `sub` UUID), farmer_id (unique, server generated, format `TB-` + 8 chars Crockford base32), status (active, suspended, deleted), is_think_bee_admin, locale, last_seen_at
 - `devices`: id, user_id, label, push_subscription (json), last_used_at
-- `chat_profiles`: user_id (pk), display_name, photo_key, bio, area_state, area_lga, show_crops, show_hive_type
+- `chat_profiles`: user_id (pk), private full_name, case-insensitively unique display_name (community nickname), photo_key, bio, country_code (ISO alpha-2), area_state, area_lga, experience_level, hive_count, organization, show_experience, show_hive_count, show_organization, community_welcome_seen, show_crops, show_hive_type
 - `blocks`: blocker_id, blocked_id
 - `account_deletions`: user_id (pk), status (pending, completed), attempts, next_attempt_at, completed_at, last_error_code; durable Supabase cleanup work, indexed by `(status, next_attempt_at)`
 

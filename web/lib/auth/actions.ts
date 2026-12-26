@@ -13,7 +13,7 @@ export async function registerAccount(name: string, email: string, password: str
   }
   const { error } = await getSupabase().auth.signUp({
     email, password,
-    options: { emailRedirectTo: callbackUrl(), data: { display_name: name, chat_age_confirmed: true } },
+    options: { emailRedirectTo: callbackUrl(), data: { full_name: name, chat_age_confirmed: true } },
   });
   if (error) throw authFailure(error);
 }

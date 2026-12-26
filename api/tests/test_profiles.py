@@ -6,10 +6,21 @@ from tests.conftest import AccountClients
 async def test_profile_create_patch_and_privacy(account_clients: AccountClients) -> None:
     owner, other = account_clients.owner, account_clients.other
     assert (await owner.get("/api/v1/me/chat-profile")).status_code == 404
-    created = await owner.patch("/api/v1/me/chat-profile", json={"display_name": "  Ada  "})
+    created = await owner.patch(
+        "/api/v1/me/chat-profile",
+        json={
+            "display_name": "  Ada  ",
+            "full_name": "Ada Farmer",
+            "country_code": "NG",
+            "experience_level": "intermediate",
+            "hive_count": 7,
+        },
+    )
     assert created.status_code == 200
     assert created.json()["display_name"] == "Ada"
     assert created.json()["show_crops"] is False
+    assert created.json()["full_name"] == "Ada Farmer"
+    assert created.json()["hive_count"] == 7
     assert created.json()["show_hive_type"] is False
     assert created.json()["photo_key"] is None
     changed = await owner.patch(

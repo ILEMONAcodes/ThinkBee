@@ -5,7 +5,7 @@ export class AppError extends Error {
   }
 }
 
-export function errorKey(error: unknown): "session" | "unavailable" | "accountUnavailable" | "accountTimeout" | "invalid" | "limited" | "storage" | "expired" | "configuration" | "suspended" | "deleted" {
+export function errorKey(error: unknown): "session" | "unavailable" | "accountUnavailable" | "accountTimeout" | "invalid" | "limited" | "storage" | "expired" | "configuration" | "suspended" | "deleted" | "nicknameTaken" {
   if (!(error instanceof AppError)) return "unavailable";
   if (error.code === "account_startup_timeout") return "accountTimeout";
   if (["account_store_unavailable", "auth_verifier_unavailable", "farmer_id_unavailable"].includes(error.code)) return "accountUnavailable";
@@ -17,6 +17,7 @@ export function errorKey(error: unknown): "session" | "unavailable" | "accountUn
   if (error.code === "account_deleted") return "deleted";
   if (error.status === 401 || error.code === "account_changed") return "session";
   if (error.status === 429 || error.code.endsWith("_limit_reached")) return "limited";
+  if (error.code === "nickname_taken") return "nicknameTaken";
   if (error.status === 422 || error.status === 400) return "invalid";
   return "unavailable";
 }

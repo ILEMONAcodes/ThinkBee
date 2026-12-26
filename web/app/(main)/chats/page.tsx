@@ -31,7 +31,7 @@ export default function ChatsPage() {
     async function load() {
       try {
         const data = await apiRequest<ApiSchema["ChatSpaceListResponse"]>("/chat/spaces/public", owner as string);
-        setSpaces(data.spaces.map(s => ({
+        setSpaces(data.spaces.filter(s => s.is_system && s.kind === "community" && s.name === "Beekeepers").map(s => ({
           ...s,
           cover: s.avatar_key ?? s.cover ?? "",
           avatar_key: s.avatar_key ?? s.cover ?? "",

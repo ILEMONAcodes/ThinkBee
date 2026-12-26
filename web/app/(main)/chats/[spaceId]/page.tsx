@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useLiveQuery } from "dexie-react-hooks";
-import { redirect, useParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { useIdentity } from "@/components/auth/account-provider";
@@ -13,7 +13,6 @@ import { BrandLoader } from "@/components/ui/brand-loader";
 import { apiRequest, type ApiSchema } from "@/lib/api/client";
 import { markPwaMeaningfulUse } from "@/lib/pwa/meaningful-use";
 import { setupDb } from "@/lib/db/onboarding";
-import type { PilotCommunity } from "@/lib/chat/communities";
 
 const { chatOutbox } = setupDb;
 
@@ -55,6 +54,12 @@ function CommunityRoom({ spaceId, owner }: { spaceId: string; owner: string }) {
     queryKey: ["community-user", owner],
     enabled: member,
     queryFn: () => apiRequest<ApiSchema["UserResponse"]>("/me", owner),
+  });
+
+  const chatProfile = useQuery({
+    queryKey: ["chat-profile", owner],
+    enabled: member,
+    queryFn: () => apiRequest<ApiSchema["ProfileResponse"]>("/me/chat-profile", owner),
   });
 
   const history = useInfiniteQuery({
@@ -131,16 +136,24 @@ function CommunityRoom({ spaceId, owner }: { spaceId: string; owner: string }) {
         body: message.body,
         createdAt: message.created_at,
         isCurrentUser: message.user_id === profile.data?.id,
-        userName: message.user_id === profile.data?.id ? t("you") : t("communityMember"),
+        userId: message.user_id,
+        userName: message.nickname ?? t("communityMember"),
+        countryCode: message.country_code,
+        experienceLevel: message.experience_level,
+        photoKey: message.photo_key,
       })),
       ...(pending ?? []).filter(({ id }) => !unique.has(id)).map((message) => ({
         ...message,
-        userName: t("you"),
+        userName: chatProfile.data?.display_name ?? t("communityMember"),
+        userId: profile.data?.id,
+        countryCode: chatProfile.data?.country_code,
+        experienceLevel: chatProfile.data?.show_experience ? chatProfile.data.experience_level : null,
+        photoKey: chatProfile.data?.photo_key,
         isCurrentUser: true,
         pending: true,
       })),
     ].sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
-  }, [history.data, pending, profile.data?.id, t]);
+  }, [history.data, pending, profile.data?.id, chatProfile.data, t]);
 
   // Build community object for ChatSpaceDetail from backend space data
   const community = useMemo(() => {
@@ -194,7 +207,7 @@ function CommunityRoom({ spaceId, owner }: { spaceId: string; owner: string }) {
       community={community}
       space={spaceDisplay}
       messages={messages}
-      isLoading={member && (history.isPending || profile.isPending)}
+      isLoading={member && (history.isPending || profile.isPending || chatProfile.isPending)}
       historyError={history.isError ? t("communityLoadError") : undefined}
       loadMore={history.hasNextPage && !history.isFetchingNextPage ? () => void history.fetchNextPage() : undefined}
       actionError={update.isError ? t("communityActionError") : syncFailed ? t("messageSyncError") : undefined}

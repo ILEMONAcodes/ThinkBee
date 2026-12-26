@@ -30,6 +30,7 @@ Open decisions from the PRD never block work. Each has a working default. Put th
 
 | Date | Decision | Reason |
 | --- | --- | --- |
+| 2026-12-26 | Use globally unique community nicknames and ISO country codes in chat profiles | Nicknames are unique case-insensitively. Country and nickname appear in community messages; full name and email remain private. Experience is visible by default, while hive count and organisation are private by default and each optional detail has its own visibility setting. New profiles see the community welcome once after setup; existing profiles do not get sent through onboarding again. |
 | 2026-12-07 | Connect ThinkBee to Upstash Redis | Use the Upstash Redis SDK for the server-side web client and the existing HTTP client for the API quota check. Keep both quotas in one atomic Lua script. Local development and ARQ can use a native Redis connection. |
 | 2026-12-06 | Offer a standalone guest assistant on Macaney | Use the existing Gemini safety path for text questions without account access or persistent threads. Redis enforces atomic per-network and site-wide quotas. Deployment enables the public route explicitly. |
 | 2026-12-05 | Replace the scan wizard with Ask ThinkBee | Text and new photo checks use the existing private assistant thread and local outbox. Hive and crop starters and farm context are optional. Saved scan results and follow-ups remain available in Records. |

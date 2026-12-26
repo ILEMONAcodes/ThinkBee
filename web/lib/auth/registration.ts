@@ -16,7 +16,7 @@ export async function registerWithoutConfirmation(name: string, email: string, p
   try {
     await registration.auth.initialize();
     const { data, error } = await registration.auth.signUp({
-      email, password, options: { data: { display_name: name, chat_age_confirmed: true } },
+      email, password, options: { data: { full_name: name, chat_age_confirmed: true } },
     });
     if (error) throw new AppError(error.code ?? "auth_unavailable", error.status);
     // Avoid claiming that sign-in is ready when the hosted setting still requires email.

@@ -95,6 +95,10 @@ class ChatMessageResponse(ChatMessageBase):
     space_id: UUID
     user_id: UUID
     role: Literal["user", "system"]
+    nickname: str | None = None
+    country_code: str | None = None
+    experience_level: str | None = None
+    photo_key: str | None = None
     created_at: datetime
     updated_at: datetime
 

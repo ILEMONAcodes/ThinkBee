@@ -2,7 +2,17 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 from uuid import UUID
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, String, text
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    func,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.ids import uuid7
@@ -49,9 +59,7 @@ class User(TimestampMixin, Base):
     chat_space_memberships: Mapped[list["ChatSpaceMember"]] = relationship(
         "ChatSpaceMember", foreign_keys="ChatSpaceMember.user_id", back_populates="user"
     )
-    chat_messages: Mapped[list["ChatMessage"]] = relationship(
-        "ChatMessage", back_populates="user"
-    )
+    chat_messages: Mapped[list["ChatMessage"]] = relationship("ChatMessage", back_populates="user")
     created_chat_spaces: Mapped[list["ChatSpace"]] = relationship(
         "ChatSpace", foreign_keys="ChatSpace.creator_id", back_populates="creator"
     )
@@ -64,12 +72,26 @@ class ChatProfile(TimestampMixin, Base):
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
     display_name: Mapped[str] = mapped_column(String(80))
+    full_name: Mapped[str] = mapped_column(String(80), server_default="")
     photo_key: Mapped[str | None] = mapped_column(String(512))
     bio: Mapped[str] = mapped_column(String(280), server_default="")
     area_state: Mapped[str | None] = mapped_column(String(80))
     area_lga: Mapped[str | None] = mapped_column(String(100))
+    country_code: Mapped[str] = mapped_column(String(2), server_default="NG")
+    experience_level: Mapped[str] = mapped_column(String(24), server_default="beginner")
+    hive_count: Mapped[int] = mapped_column(Integer, server_default="0")
+    organization: Mapped[str | None] = mapped_column(String(160))
+    show_experience: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    show_hive_count: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    show_organization: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    community_welcome_seen: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     show_crops: Mapped[bool] = mapped_column(server_default=text("false"))
     show_hive_type: Mapped[bool] = mapped_column(server_default=text("false"))
+
+
+Index(
+    "uq_chat_profiles_display_name_ci", func.lower(func.trim(ChatProfile.display_name)), unique=True
+)
 
 
 class AccountDeletion(TimestampMixin, Base):

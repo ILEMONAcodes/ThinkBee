@@ -9,7 +9,7 @@ const owner = "11111111-1111-4111-8111-111111111111";
 const timestamp = "2026-11-07T00:00:00Z";
 type Schema = components["schemas"];
 export const user: Schema["UserResponse"] = { id: "019a4ff0-0000-7000-8000-000000000001", farmer_id: "TB-12345678", status: "active", is_think_bee_admin: false, locale: "en-NG", last_seen_at: timestamp, created_at: timestamp, updated_at: timestamp };
-export const profile: Schema["ProfileResponse"] = { display_name: "Ada", bio: "I grow cassava.", photo_key: null, area_state: null, area_lga: null, show_crops: false, show_hive_type: false, created_at: timestamp, updated_at: timestamp };
+export const profile: Schema["ProfileResponse"] = { display_name: "AdaFarm", full_name: "Ada Farmer", bio: "I grow cassava.", photo_key: null, area_state: null, area_lga: null, country_code: "NG", experience_level: "beginner", hive_count: 0, organization: null, show_experience: true, show_hive_count: false, show_organization: false, community_welcome_seen: true, show_crops: false, show_hive_type: false, created_at: timestamp, updated_at: timestamp };
 
 /** Call this on a BrowserContext BEFORE creating the page to disable app lock. */
 export function disableAppLock(context: BrowserContext) {
@@ -50,7 +50,7 @@ export function disableAppLock(context: BrowserContext) {
 /** Call this on a Page to seed auth and API mocks. Must be called before navigation. */
 export async function mockOnboarding(page: Page, signedIn = true, withProfile = false, welcomeSeen = true) {
   console.log("[mockOnboarding] ENTERED function, signedIn:", signedIn, "withProfile:", withProfile, "welcomeSeen:", welcomeSeen);
-  const fakeUser = { id: owner, aud: "authenticated", role: "authenticated", email: "farmer@example.test", app_metadata: { provider: "email" }, user_metadata: {} as { display_name?: string }, created_at: timestamp };
+  const fakeUser = { id: owner, aud: "authenticated", role: "authenticated", email: "farmer@example.test", app_metadata: { provider: "email" }, user_metadata: {} as { full_name?: string }, created_at: timestamp };
   const jwt = `${Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url")}.${Buffer.from(JSON.stringify({ sub: owner, role: "authenticated", exp: Math.floor(Date.now() / 1000) + 3600 })).toString("base64url")}.test-signature`;
   const session = { access_token: jwt, refresh_token: "fake-refresh-for-browser-tests", token_type: "bearer", expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: fakeUser };
   const storageKey = `sb-${new URL(supabaseUrl).hostname.split(".")[0]}-auth-token`;
@@ -107,7 +107,7 @@ export async function mockOnboarding(page: Page, signedIn = true, withProfile = 
     console.log("[mockOnboarding Supabase] auth request HIT:", url, "path:", path);
     if (path.endsWith("/signup")) {
       state.signupCount++;
-      fakeUser.user_metadata.display_name = route.request().postDataJSON().data.display_name;
+      fakeUser.user_metadata.full_name = route.request().postDataJSON().data.full_name;
       state.signupHasCodeChallenge = !!route.request().postDataJSON().code_challenge;
       await route.fulfill({ status: state.signupStatus, json: state.signupStatus === 200 ? state.signupRequiresConfirmation ? fakeUser : session : { code: "over_request_rate_limit", msg: "Private provider information" } });
     }
@@ -137,7 +137,7 @@ export async function mockOnboarding(page: Page, signedIn = true, withProfile = 
     console.log("[mockOnboarding API] signup request MATCHED:", url, "method:", route.request().method());
     if (url.includes(supabaseUrl)) return route.continue();
     state.signupCount++;
-    fakeUser.user_metadata.display_name = route.request().postDataJSON().data.display_name;
+    fakeUser.user_metadata.full_name = route.request().postDataJSON().data.full_name;
     state.signupHasCodeChallenge = !!route.request().postDataJSON().code_challenge;
     console.log("[mockOnboarding API] signup response: status", state.signupStatus, "signupRequiresConfirmation:", state.signupRequiresConfirmation);
     await route.fulfill({ status: state.signupStatus, json: state.signupStatus === 200 ? state.signupRequiresConfirmation ? fakeUser : session : { code: "over_request_rate_limit", msg: "Private provider information" } });
@@ -189,7 +189,7 @@ export async function mockOnboarding(page: Page, signedIn = true, withProfile = 
     const path = new URL(url).pathname;
     if (path.endsWith("/signup")) {
       state.signupCount++;
-      fakeUser.user_metadata.display_name = route.request().postDataJSON().data.display_name;
+      fakeUser.user_metadata.full_name = route.request().postDataJSON().data.full_name;
       state.signupHasCodeChallenge = !!route.request().postDataJSON().code_challenge;
       await route.fulfill({ status: state.signupStatus, json: state.signupStatus === 200 ? state.signupRequiresConfirmation ? fakeUser : session : { code: "over_request_rate_limit", msg: "Private provider information" } });
     }
@@ -218,7 +218,7 @@ export async function mockOnboarding(page: Page, signedIn = true, withProfile = 
   await page.context().route(supabaseSignupUrl, async (route) => {
     console.log("[mockOnboarding Supabase] EXPLICIT signup fallback HIT:", route.request().url());
     state.signupCount++;
-    fakeUser.user_metadata.display_name = route.request().postDataJSON().data.display_name;
+    fakeUser.user_metadata.full_name = route.request().postDataJSON().data.full_name;
     state.signupHasCodeChallenge = !!route.request().postDataJSON().code_challenge;
     await route.fulfill({ status: state.signupStatus, json: state.signupStatus === 200 ? state.signupRequiresConfirmation ? fakeUser : session : { code: "over_request_rate_limit", msg: "Private provider information" } });
   });
@@ -241,7 +241,7 @@ export async function mockOnboarding(page: Page, signedIn = true, withProfile = 
       const path = new URL(url).pathname;
       if (path.endsWith("/signup")) {
         state.signupCount++;
-        fakeUser.user_metadata.display_name = route.request().postDataJSON().data.display_name;
+        fakeUser.user_metadata.full_name = route.request().postDataJSON().data.full_name;
         state.signupHasCodeChallenge = !!route.request().postDataJSON().code_challenge;
         await route.fulfill({ status: state.signupStatus, json: state.signupStatus === 200 ? state.signupRequiresConfirmation ? fakeUser : session : { code: "over_request_rate_limit", msg: "Private provider information" } });
         return;
