@@ -352,6 +352,7 @@
     "profileStep": "Step 1 of 2 · Your profile",
     "profileTitle": "What should we call you?",
     "profileBody": "Choose the name and short introduction other farmers will see.",
+    "fullName": "Full name",
     "fullNamePrivate": "Your full name stays private and is never shown in community chats.",
     "nickname": "Community nickname",
     "nicknameHint": "3–30 letters, numbers, dots, underscores or hyphens. Nicknames must be unique.",

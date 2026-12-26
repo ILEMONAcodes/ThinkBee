@@ -37,7 +37,7 @@ export function ProfileForm() {
   });
   const values = useWatch({ control });
   useEffect(() => {
-    if (initial.display_name) return;
+    if (initial.full_name) return;
     let active = true;
     void getSupabase().auth.getSession().then(({ data }) => {
       const name: unknown = data.session?.user.user_metadata.full_name;
@@ -46,7 +46,7 @@ export function ProfileForm() {
       }
     }).catch(() => undefined);
     return () => { active = false; };
-  }, [getFieldState, initial.display_name, setValue]);
+  }, [getFieldState, initial.full_name, setValue]);
   useEffect(() => {
     const unsubscribe = subscribe({ formState: { values: true }, callback: ({ values: value }) => {
       if (!owner) return;
