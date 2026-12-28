@@ -29,13 +29,10 @@ export function watchHomeAccount(update: (account: HomeAccount) => void) {
       update({ name: cachedName });
       if (!navigator.onLine) return;
 
-      const [profile, farms] = await Promise.allSettled([
-        accountApi.profile(nextOwner),
-        accountApi.farms(nextOwner),
-      ]);
+      const [farms] = await Promise.allSettled([accountApi.farms(nextOwner)]);
       if (!active || current !== revision) return;
       update({
-        name: profile.status === "fulfilled" ? profile.value.display_name : cachedName,
+        name: cachedName,
         farm: farms.status === "fulfilled" ? farms.value.items[0]?.name : undefined,
       });
     });

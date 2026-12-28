@@ -118,12 +118,23 @@
             "title": "Is New",
             "type": "boolean"
           },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "user": {
             "$ref": "#/components/schemas/UserResponse"
           }
         },
         "required": [
           "user",
+          "profile",
           "is_new"
         ],
         "title": "BootstrapResponse",

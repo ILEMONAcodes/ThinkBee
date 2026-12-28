@@ -8,7 +8,8 @@ from app.core.config import Settings
 from app.core.security import AuthenticatedIdentity, require_authenticated_identity
 from app.db.session import get_session
 from app.modules.auth.schemas import BootstrapResponse
-from app.modules.users.schemas import UserResponse
+from app.modules.users.models import ChatProfile
+from app.modules.users.schemas import ProfileResponse, UserResponse
 from app.modules.users.service import bootstrap_user, get_active_user
 
 
@@ -21,7 +22,12 @@ async def bootstrap_account(
         max_attempts=settings.farmer_id_max_attempts,
         default_locale=settings.default_locale,
     )
-    return BootstrapResponse(user=user, is_new=is_new)
+    profile = await session.get(ChatProfile, user.id)
+    return BootstrapResponse(
+        user=user,
+        profile=ProfileResponse.model_validate(profile) if profile is not None else None,
+        is_new=is_new,
+    )
 
 
 async def require_current_user(
