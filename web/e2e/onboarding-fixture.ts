@@ -281,7 +281,7 @@ export async function mockOnboarding(page: Page, signedIn = true, withProfile = 
       console.log("[mockOnboarding API] bootstrap request intercepted!");
       state.bootstrapCount++;
       if (state.bootstrapDelayMs) await new Promise((resolve) => setTimeout(resolve, state.bootstrapDelayMs));
-      return route.fulfill({ status: state.bootstrapStatus, headers, json: state.bootstrapStatus === 200 ? { user, is_new: !state.profile } : { error: { code: state.bootstrapStatus === 403 ? "account_suspended" : "account_store_unavailable", message: "Internal details must not appear" } } });
+      return route.fulfill({ status: state.bootstrapStatus, headers, json: state.bootstrapStatus === 200 ? { user, profile: state.profile ?? null, is_new: !state.profile } : { error: { code: state.bootstrapStatus === 403 ? "account_suspended" : "account_store_unavailable", message: "Internal details must not appear" } } });
     }
     // NOTE: /chat/spaces/public is mocked by chat-discovery.spec.ts with specific IDs.
     // Only handle it here if no test-specific mock is registered.
