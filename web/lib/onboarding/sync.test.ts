@@ -2,13 +2,14 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { ApiSchema, accountApi } from "@/lib/api/client";
 import type { SetupDraft } from "@/lib/db/onboarding";
+import { emptyProfile } from "@/lib/onboarding/forms";
 import { syncJobs, type SyncStore } from "@/lib/onboarding/sync";
 
-const profile: ApiSchema["ProfileResponse"] = { display_name: "Ada", bio: "Farmer", area_state: null, area_lga: null, photo_key: null, show_crops: false, show_hive_type: false, created_at: "2026-11-07T00:00:00Z", updated_at: "2026-11-07T00:00:00Z" };
+const profile: ApiSchema["ProfileResponse"] = { display_name: "AdaFarm", full_name: "Ada Farmer", bio: "Farmer", area_state: null, area_lga: null, country_code: "NG", experience_level: "beginner", hive_count: 0, organization: null, photo_key: null, show_experience: true, show_hive_count: false, show_organization: false, community_welcome_seen: false, show_crops: false, show_hive_type: false, created_at: "2026-11-07T00:00:00Z", updated_at: "2026-11-07T00:00:00Z" };
 const farm: ApiSchema["FarmResponse"] = { id: "farm-server-id", client_id: "farm-client-id", name: "North", kind: "bees", created_at: profile.created_at, updated_at: profile.updated_at };
 
 function fixture() {
-  let draft: SetupDraft | undefined = { ownerId: "owner", profileJob: { id: "profile-job", payload: { display_name: "Ada", bio: "Farmer" } }, farmJob: { id: "farm-job", farm, units: [{ client_id: "hive-client-id", kind: "hive", name: "Hive 1", details: {} }] } };
+  let draft: SetupDraft | undefined = { ownerId: "owner", profileJob: { id: "profile-job", payload: { ...emptyProfile, display_name: "AdaFarm", full_name: "Ada Farmer", bio: "Farmer" } }, farmJob: { id: "farm-job", farm, units: [{ client_id: "hive-client-id", kind: "hive", name: "Hive 1", details: {} }] } };
   const store: SyncStore = {
     read: async () => structuredClone(draft),
     change: async (_, update) => { if (draft) update(draft); },
@@ -37,7 +38,7 @@ describe("durable setup sync", () => {
   it("preserves a newer profile edit while an earlier request is in flight", async () => {
     const { store, api, get } = fixture();
     vi.mocked(api.saveProfile).mockImplementationOnce(async () => {
-      await store.change("owner", (draft) => { draft.profileJob = { id: "new-edit", payload: { display_name: "New name" } }; });
+      await store.change("owner", (draft) => { draft.profileJob = { id: "new-edit", payload: { ...emptyProfile, display_name: "NewName", full_name: "New name" } }; });
       return profile;
     });
     await syncJobs("owner", api, store);

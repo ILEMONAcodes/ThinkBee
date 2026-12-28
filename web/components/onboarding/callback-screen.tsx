@@ -39,8 +39,13 @@ export function CallbackScreen() {
         queryFn: () => loadAccount(owner), networkMode: "always",
       });
       if (!active) return;
-      try { localStorage.setItem("thinkbee-welcome-seen", "1"); } catch { /* Cosmetic only. */ }
-      router.replace(!account.profile && !account.profileJob ? "/setup/profile" : account.farmJob || account.profileJob ? "/setup/farm" : "/");
+      router.replace(!account.profile && !account.profileJob
+        ? "/setup/profile"
+        : account.farmJob || account.profileJob
+          ? "/setup/farm"
+          : account.profile && !account.profile.community_welcome_seen
+            ? "/community-welcome"
+            : "/");
     };
     void finish().catch((failure: unknown) => { if (active) setError(failure); }).finally(() => clearTimeout(slowTimer));
     return () => { active = false; clearTimeout(slowTimer); unsubscribe(); };

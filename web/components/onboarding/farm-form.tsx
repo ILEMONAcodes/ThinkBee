@@ -40,7 +40,7 @@ export function FarmForm() {
     catch (failure) { setError(failure); }
   };
   if (!account.data?.profile && !account.data?.profileJob && !draft?.profile && !draft?.profileJob) return <section><h1 className="setup-title">{t("profileFirst")}</h1><Link className="setup-primary mt-6" href="/setup/profile">{t("profileAction")}</Link></section>;
-  if (submitted || draft?.farmJob) return <section className="setup-narrow"><p className="setup-kicker">{t("farmStep")}</p><h1 className="setup-title">{t("setupSaved")}</h1><SetupProgress /><Link className="setup-primary mt-8 w-full" href="/">{t("home")}</Link></section>;
+  if (submitted || draft?.farmJob) return <section className="setup-narrow"><p className="setup-kicker">{t("farmStep")}</p><h1 className="setup-title">{t("setupSaved")}</h1><SetupProgress /><Link className="setup-primary mt-8 w-full" href="/community-welcome">{t("meetCommunity")}</Link></section>;
   return <div className="setup-columns"><section>
     <p className="setup-kicker">{t("farmStep")}</p><h1 className="setup-title">{t("farmTitle")}</h1><p className="mt-5 text-lg text-subtle">{t("farmBody")}</p>
     <form className="mt-8 space-y-5" onSubmit={handleSubmit(submit)} noValidate>
@@ -50,7 +50,7 @@ export function FarmForm() {
       <button className="setup-primary w-full" disabled={isSubmitting} type="submit">{isSubmitting ? t("saving") : t("saveFarm")}</button>
       <button className="setup-secondary w-full" type="button" onClick={async () => {
         if (!owner) return;
-        try { await changeDraft(owner, (current) => { current.completed = true; }); router.push("/"); }
+        try { await changeDraft(owner, (current) => { current.completed = true; }); router.push("/community-welcome"); }
         catch (failure) { setError(failure); }
       }}>{t("skipFarm")}</button>
     </form>

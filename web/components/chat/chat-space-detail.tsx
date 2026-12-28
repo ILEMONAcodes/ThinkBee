@@ -3,10 +3,13 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { ChatCircle, PaperPlane } from "@phosphor-icons/react/dist/ssr";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
+import Image from "next/image";
 import { CommunityBackLink, CommunityPreview } from "@/components/chat/community-preview";
 import { ChatSpaceAvatar } from "@/components/chat/chat-space-avatar";
 import { PhotoBackdrop } from "@/components/ui/photo-backdrop";
 import { BrandLoader } from "@/components/ui/brand-loader";
+import { countryFlag, countryName } from "@/lib/countries";
 
 const starters = ["hello", "tip", "question", "update"] as const;
 
@@ -16,6 +19,10 @@ export interface Message {
   body: string;
   createdAt: string;
   isCurrentUser: boolean;
+  userId?: string;
+  countryCode?: string | null;
+  experienceLevel?: string | null;
+  photoKey?: string | null;
   pending?: boolean;
 }
 
@@ -108,7 +115,7 @@ export function ChatSpaceDetail({
 
   return (
     <div className="community-screen bg-app">
-      <div className="mx-auto flex h-dvh min-h-96 max-w-6xl flex-col">
+      <div className="mx-auto flex h-[calc(100dvh-112px-env(safe-area-inset-bottom))] min-h-96 max-w-6xl flex-col md:h-dvh">
         <header className="relative isolate flex shrink-0 flex-wrap items-center gap-3 bg-forest-900 px-4 pt-[max(20px,env(safe-area-inset-top))] pb-8 text-forest-50 sm:px-8">
           <PhotoBackdrop src={community.cover} sizes="(min-width: 1152px) 1152px, 100vw" fadeTo="forest" />
           <CommunityBackLink />
@@ -162,9 +169,9 @@ export function ChatSpaceDetail({
                   className={`flex gap-3 ${message.isCurrentUser ? "flex-row-reverse" : ""}`}
                 >
                   {!message.isCurrentUser && (
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-bark-100 text-bark-900 dark:bg-bark-900 dark:text-bark-100">
-                      <span className="text-sm font-medium">{message.userName.charAt(0).toUpperCase()}</span>
-                    </div>
+                    <Link href={message.userId ? `/community-members/${message.userId}` : "#"} aria-label={t("viewMemberProfile", { name: message.userName })} className="relative flex size-10 shrink-0 items-center justify-center rounded-full bg-bark-100 text-bark-900 dark:bg-bark-900 dark:text-bark-100">
+                      {message.photoKey ? <Image src={message.photoKey} alt="" fill sizes="40px" unoptimized className="rounded-full object-cover" /> : <span className="text-sm font-medium">{message.userName.charAt(0).toUpperCase()}</span>}
+                    </Link>
                   )}
                   <div
                     className={`max-w-[78%] min-w-0 break-words rounded-2xl px-4 py-2 ${
@@ -173,9 +180,10 @@ export function ChatSpaceDetail({
                         : "bg-raised text-text rounded-tl-sm"
                     }`}
                   >
-                    {!message.isCurrentUser && (
-                      <p className="text-xs font-medium text-subtle mb-1">{message.userName}</p>
-                    )}
+                    <div className="mb-1">
+                      <Link href={message.userId ? `/community-members/${message.userId}` : "#"} className="text-xs font-semibold text-text underline-offset-2 hover:underline">{message.userName}</Link>
+                      <p className="text-xs text-muted">{message.countryCode ? `${countryFlag(message.countryCode)} ${countryName(message.countryCode)}` : ""}{message.experienceLevel ? ` · ${t(`experienceLevels.${message.experienceLevel}`)}` : ""}</p>
+                    </div>
                     <p className="whitespace-pre-wrap">{message.body}</p>
                     <time className={`mt-1 block text-xs ${message.isCurrentUser ? "text-on-accent/70" : "text-muted"}`}>
                       {new Date(message.createdAt).toLocaleTimeString([], {
@@ -186,11 +194,9 @@ export function ChatSpaceDetail({
                     {message.pending ? <p className="text-xs">{t("messageQueued")}</p> : null}
                   </div>
                   {message.isCurrentUser && (
-                    <div className="shrink-0 size-8 rounded-full bg-accent flex items-center justify-center text-on-accent">
-                      <span className="text-sm font-medium">
-                        {message.userName.charAt(0).toUpperCase()}
-                      </span>
-                    </div>
+                    <Link href={message.userId ? `/community-members/${message.userId}` : "#"} aria-label={t("viewMemberProfile", { name: message.userName })} className="relative shrink-0 size-10 rounded-full bg-accent flex items-center justify-center text-on-accent">
+                      {message.photoKey ? <Image src={message.photoKey} alt="" fill sizes="40px" unoptimized className="rounded-full object-cover" /> : <span className="text-sm font-medium">{message.userName.charAt(0).toUpperCase()}</span>}
+                    </Link>
                   )}
                 </div>
               ))}

@@ -1,4 +1,5 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,6 +11,7 @@ from app.db.session import get_session
 from app.modules.auth.service import require_current_user
 from app.modules.users import deletion_service, profile_service
 from app.modules.users.schemas import (
+    CommunityProfileResponse,
     DeletionResponse,
     ProfilePatch,
     ProfileResponse,
@@ -67,6 +69,17 @@ async def update_profile(
     data: ProfilePatch, user: CurrentUser, session: Session
 ) -> ProfileResponse:
     return await profile_service.update_profile(session, user.id, data)
+
+
+@router.get(
+    "/community-profiles/{member_id}",
+    response_model=CommunityProfileResponse,
+    summary="Read a member's public community profile",
+)
+async def get_community_profile(
+    member_id: UUID, user: CurrentUser, session: Session
+) -> CommunityProfileResponse:
+    return await profile_service.get_community_profile(session, member_id)
 
 
 @router.delete(

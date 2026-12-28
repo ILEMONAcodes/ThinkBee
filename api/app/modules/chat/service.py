@@ -18,7 +18,7 @@ from app.modules.chat.schemas import (
     ChatSpaceUpdate,
     MyMembershipResponse,
 )
-from app.modules.users.models import User
+from app.modules.users.models import ChatProfile, User
 
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 100
@@ -430,7 +430,18 @@ class ChatService:
             if not existing or existing.user_id != user_id or existing.space_id != space_id:
                 raise MessageIdConflict
             message = existing
-        return ChatMessageResponse.model_validate(message)
+        profile = await db.get(ChatProfile, user_id)
+        response = ChatMessageResponse.model_validate(message)
+        return response.model_copy(
+            update={
+                "nickname": profile.display_name if profile else None,
+                "country_code": profile.country_code if profile else None,
+                "experience_level": profile.experience_level
+                if profile and profile.show_experience
+                else None,
+                "photo_key": profile.photo_key if profile else None,
+            }
+        )
 
     async def list_messages(
         self,
@@ -467,7 +478,28 @@ class ChatService:
             messages = messages[:limit]
             next_cursor = messages[-1].id
 
-        return [ChatMessageResponse.model_validate(m) for m in messages], next_cursor
+        user_ids = {message.user_id for message in messages}
+        profiles_result = await db.execute(
+            select(ChatProfile).where(ChatProfile.user_id.in_(user_ids))
+        )
+        profiles = {profile.user_id: profile for profile in profiles_result.scalars().all()}
+        responses = []
+        for message in messages:
+            profile = profiles.get(message.user_id)
+            response = ChatMessageResponse.model_validate(message)
+            responses.append(
+                response.model_copy(
+                    update={
+                        "nickname": profile.display_name if profile else None,
+                        "country_code": profile.country_code if profile else None,
+                        "experience_level": profile.experience_level
+                        if profile and profile.show_experience
+                        else None,
+                        "photo_key": profile.photo_key if profile else None,
+                    }
+                )
+            )
+        return responses, next_cursor
 
     async def _get_membership(
         self,

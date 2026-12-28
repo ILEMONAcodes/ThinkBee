@@ -51,7 +51,7 @@ Background work: `arq` (Redis) workers for media processing, push delivery, dail
 - Pilot registration sends name/email/password through a temporary SDK client using an implicit signup request with no session persistence, refresh or URL detection. Supabase Confirm email is off, and `NEXT_PUBLIC_AUTH_REQUIRE_EMAIL_CONFIRMATION` defaults to false. The temporary client is disposed after signup; its session never reaches the app's persistent auth client. Success returns to password sign-in. The normal client keeps PKCE for recovery and legacy verification callbacks. No social sign-in is presented, and no backend auth endpoint changes are needed.
 - FastAPI never accepts a Supabase service-role key from the browser and never issues or refreshes user tokens.
 - One dependency verifies bearer tokens with the Supabase JWKS and validates issuer, audience, expiry and subject. It maps the `sub` claim to `users.supabase_user_id`.
-- `POST /auth/bootstrap` creates the local user and farmer ID once, then returns the same mapping on retries.
+- `POST /auth/bootstrap` creates the local user and farmer ID once, and returns the owner's profile in the same response when available to avoid a second startup request.
 - Account deletion removes or anonymises local data first, then deletes the Supabase Auth user through a backend-only service-role call.
 
 ## Realtime design

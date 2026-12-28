@@ -118,12 +118,23 @@
             "title": "Is New",
             "type": "boolean"
           },
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "user": {
             "$ref": "#/components/schemas/UserResponse"
           }
         },
         "required": [
           "user",
+          "profile",
           "is_new"
         ],
         "title": "BootstrapResponse",
@@ -363,15 +374,59 @@
             "title": "Body",
             "type": "string"
           },
+          "country_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
             "type": "string"
           },
+          "experience_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experience Level"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "nickname": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nickname"
+          },
+          "photo_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Key"
           },
           "role": {
             "enum": [
@@ -752,6 +807,73 @@
           }
         },
         "title": "ChatSpaceUpdate",
+        "type": "object"
+      },
+      "CommunityProfileResponse": {
+        "description": "Public chat identity with optional details already filtered by privacy settings.",
+        "properties": {
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "experience_level": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experience Level"
+          },
+          "hive_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hive Count"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization"
+          },
+          "photo_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Photo Key"
+          }
+        },
+        "required": [
+          "display_name",
+          "photo_key",
+          "country_code",
+          "experience_level",
+          "hive_count",
+          "organization"
+        ],
+        "title": "CommunityProfileResponse",
         "type": "object"
       },
       "DeletionResponse": {
@@ -1543,7 +1665,65 @@
             ],
             "title": "Bio"
           },
+          "community_welcome_seen": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Community Welcome Seen"
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "maxLength": 2,
+                "minLength": 2,
+                "pattern": "^[A-Z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
+          },
           "display_name": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "minLength": 3,
+                "pattern": "^[A-Za-z0-9._-]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "experience_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "starter",
+                  "beginner",
+                  "intermediate",
+                  "experienced",
+                  "commercial",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Experience Level"
+          },
+          "full_name": {
             "anyOf": [
               {
                 "maxLength": 80,
@@ -1554,7 +1734,32 @@
                 "type": "null"
               }
             ],
-            "title": "Display Name"
+            "title": "Full Name"
+          },
+          "hive_count": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hive Count"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization"
           },
           "show_crops": {
             "anyOf": [
@@ -1567,6 +1772,28 @@
             ],
             "title": "Show Crops"
           },
+          "show_experience": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Experience"
+          },
+          "show_hive_count": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Hive Count"
+          },
           "show_hive_type": {
             "anyOf": [
               {
@@ -1577,6 +1804,17 @@
               }
             ],
             "title": "Show Hive Type"
+          },
+          "show_organization": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Show Organization"
           }
         },
         "title": "ProfilePatch",
@@ -1610,6 +1848,14 @@
             "title": "Bio",
             "type": "string"
           },
+          "community_welcome_seen": {
+            "title": "Community Welcome Seen",
+            "type": "boolean"
+          },
+          "country_code": {
+            "title": "Country Code",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -1618,6 +1864,37 @@
           "display_name": {
             "title": "Display Name",
             "type": "string"
+          },
+          "experience_level": {
+            "enum": [
+              "starter",
+              "beginner",
+              "intermediate",
+              "experienced",
+              "commercial",
+              "other"
+            ],
+            "title": "Experience Level",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "hive_count": {
+            "title": "Hive Count",
+            "type": "integer"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization"
           },
           "photo_key": {
             "anyOf": [
@@ -1634,8 +1911,20 @@
             "title": "Show Crops",
             "type": "boolean"
           },
+          "show_experience": {
+            "title": "Show Experience",
+            "type": "boolean"
+          },
+          "show_hive_count": {
+            "title": "Show Hive Count",
+            "type": "boolean"
+          },
           "show_hive_type": {
             "title": "Show Hive Type",
+            "type": "boolean"
+          },
+          "show_organization": {
+            "title": "Show Organization",
             "type": "boolean"
           },
           "updated_at": {
@@ -1646,10 +1935,19 @@
         },
         "required": [
           "display_name",
+          "full_name",
           "photo_key",
           "bio",
           "area_state",
           "area_lga",
+          "country_code",
+          "experience_level",
+          "hive_count",
+          "organization",
+          "show_experience",
+          "show_hive_count",
+          "show_organization",
+          "community_welcome_seen",
           "show_crops",
           "show_hive_type",
           "created_at",
@@ -4387,6 +4685,104 @@
         "summary": "Send Message",
         "tags": [
           "chat"
+        ]
+      }
+    },
+    "/api/v1/community-profiles/{member_id}": {
+      "get": {
+        "operationId": "get_community_profile_api_v1_community_profiles__member_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommunityProfileResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Sign-in required"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Account inactive"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Profile not yet created"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Account setup required"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid profile details"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service temporarily unavailable"
+          }
+        },
+        "security": [
+          {
+            "SupabaseJWT": []
+          }
+        ],
+        "summary": "Read a member's public community profile",
+        "tags": [
+          "users"
         ]
       }
     },

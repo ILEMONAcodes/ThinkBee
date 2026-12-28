@@ -1,4 +1,5 @@
 import { accountApi } from "@/lib/api/client";
+import { emptyProfile } from "@/lib/onboarding/forms";
 import { AppError, errorKey } from "@/lib/api/errors";
 import { changeExistingDraft, setupDb, type SetupDraft } from "@/lib/db/onboarding";
 
@@ -13,12 +14,12 @@ export async function syncJobs(owner: string, api = accountApi, store = defaultS
   if (!draft) return;
   if (draft.profileJob) {
     const job = draft.profileJob;
-    const profile = await api.saveProfile(owner, job.payload);
+    const profile = await api.saveProfile(owner, { ...emptyProfile, ...job.payload });
     await store.change(owner, (current) => {
       current.profile = profile;
       if (current.profileJob?.id === job.id) {
         delete current.profileJob;
-        if (current.profileDraft?.display_name === job.payload.display_name && current.profileDraft?.bio === job.payload.bio) delete current.profileDraft;
+      if (current.profileDraft?.display_name === job.payload.display_name) delete current.profileDraft;
       }
     });
   }

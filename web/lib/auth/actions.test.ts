@@ -28,7 +28,7 @@ it("registers name and password with a confirmation redirect, and uses password 
   sdk.signInWithPassword.mockResolvedValue({ error: null });
   const { registerAccount, signInWithPassword } = await import("@/lib/auth/actions");
   await registerAccount("Ada", "a@example.test", "test password");
-  expect(sdk.signUp).toHaveBeenCalledWith({ email: "a@example.test", password: "test password", options: { emailRedirectTo: "https://app.test/auth/callback", data: { display_name: "Ada", chat_age_confirmed: true } } });
+  expect(sdk.signUp).toHaveBeenCalledWith({ email: "a@example.test", password: "test password", options: { emailRedirectTo: "https://app.test/auth/callback", data: { full_name: "Ada", chat_age_confirmed: true } } });
   await signInWithPassword("a@example.test", "test password");
   expect(sdk.signInWithPassword).toHaveBeenCalledWith({ email: "a@example.test", password: "test password" });
 });

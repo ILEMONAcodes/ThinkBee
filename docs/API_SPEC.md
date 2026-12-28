@@ -12,7 +12,7 @@ The generated OpenAPI document defines an HTTP bearer security scheme with `bear
 
 Health endpoints are outside `/api/v1`: `GET /health/live` returns `200 {status: ok}` when the process runs. `GET /health/ready` checks database connectivity and the user/profile schema without fetching farmer data. It returns `200 {status: ready}` or `503 account_store_unavailable`; its deadline is `READINESS_TIMEOUT_SECONDS` (default 5). Database connections have a separate `DATABASE_CONNECT_TIMEOUT_SECONDS` deadline (default 10).
 
-The web account bootstrap and initial profile read allow `NEXT_PUBLIC_ACCOUNT_TIMEOUT_SECONDS` (default 90, range 15–180) for an idle API to wake. Ordinary writes retain their 15-second deadline. Startup timeouts and service/database failures have separate feedback from offline failures; retry keeps the SDK session and uses the idempotent bootstrap route.
+The web account bootstrap allows `NEXT_PUBLIC_ACCOUNT_TIMEOUT_SECONDS` (default 90, range 15–180) for an idle API to wake. It returns the private user summary and the owner's profile when one exists, so startup needs one authenticated API request instead of separate bootstrap and profile requests. Ordinary writes retain their 15-second deadline. Startup timeouts and service/database failures have separate feedback from offline failures; retry keeps the SDK session and uses the idempotent bootstrap route.
 
 ## Authentication and security
 Supabase Auth handles name/email/password registration, email/password sign-in, password recovery, session persistence, refresh and authentication rate limits. Pilot registration temporarily skips email confirmation and returns the farmer to sign-in; Supabase Confirm email must be off. Passwords are sent only to Supabase; the FastAPI contract is unchanged. The Think Bee API does not send OTPs, set auth cookies, issue JWTs, refresh sessions or expose logout endpoints. The SDK's existing PKCE callback remains available for recovery and older verification links.
@@ -21,11 +21,11 @@ Every protected FastAPI route uses one shared auth dependency. It reads the bear
 
 The verifier accepts only configured asymmetric signing algorithms and the Supabase `authenticated` role; it never verifies browser tokens with the service-role secret. Authentication errors use `auth_required`, `auth_invalid_token` or `auth_token_expired` and include `WWW-Authenticate: Bearer`. A temporary JWKS/provider failure returns `503 auth_verifier_unavailable` rather than treating a valid user as signed out.
 
-- `POST /auth/bootstrap` (authenticated, idempotent) -> maps the Supabase user to a local user, creates the unique farmer ID on first use, returns `{user, is_new}`
+- `POST /auth/bootstrap` (authenticated, idempotent) -> maps the Supabase user to a local user, creates the unique farmer ID on first use, returns `{user, profile, is_new}`
 - `DELETE /me` -> starts account deletion
 
 Implemented foundation routes:
-- `POST /auth/bootstrap` returns `200 {user, is_new}`. It takes no request body. First use creates a UUIDv7 account and a `TB-` plus eight-character Crockford base32 farmer ID; retries and concurrent requests return the same account. Only the request that creates it returns `is_new: true`. Clients cannot set account IDs, roles or status.
+- `POST /auth/bootstrap` returns `200 {user, profile, is_new}`. `profile` is the authenticated owner's private profile or `null` until profile setup is complete. It takes no request body. First use creates a UUIDv7 account and a `TB-` plus eight-character Crockford base32 farmer ID; retries and concurrent requests return the same account. Only the request that creates it returns `is_new: true`. Clients cannot set account IDs, roles or status.
 - `GET /me` validates the Supabase token and the current local account status, then returns the same `user` shape. An unmapped Supabase user receives `409 auth_bootstrap_required` and must call bootstrap first.
 - The private account response contains `id`, `farmer_id`, `status`, `is_think_bee_admin`, `locale`, `last_seen_at`, `created_at` and `updated_at`. It contains no email, Supabase subject, token or session credentials. `last_seen_at` is initialized at account creation; tracking later activity is not implemented yet.
 - Both routes reject suspended/deleted accounts with `403 account_suspended` / `account_deleted`. They return `503 account_store_unavailable` for a temporary database failure; bootstrap may return `503 farmer_id_unavailable` after exhausting the configured collision retries. Retrying bootstrap after a lost response is safe.
@@ -35,6 +35,7 @@ Application routes use `require_current_user`. Bootstrap and account deletion us
 ## Me and profiles
 - `GET /me`, `PATCH /me`
 - `GET /me/chat-profile`, `PATCH /me/chat-profile`
+- `GET /community-profiles/{member_id}` (public fields with privacy controls applied)
 - `GET /users/{farmer_id}` (public chat profile only)
 - `GET /users/search?q=` (farmer ID)
 - `POST /blocks/{user_id}`, `DELETE /blocks/{user_id}`, `GET /blocks`
@@ -42,8 +43,10 @@ Application routes use `require_current_user`. Bootstrap and account deletion us
 Implemented owner profile operations:
 - `PATCH /me` accepts `{locale}` from `SUPPORTED_LOCALES` (default `en-NG`) and returns the private account summary. Identity, status and admin fields are not editable.
 - `GET /me/chat-profile` returns `404 profile_not_found` until the owner creates it.
-- `PATCH /me/chat-profile` creates or updates the owner's profile. `display_name` is required on creation. Editable fields: `display_name` (1–80 characters), `bio` (up to 280), `area_state`, `area_lga`, `show_crops` and `show_hive_type`. Display name and bio cannot be null; an empty bio clears it. Setting both area fields to null hides the area. LGA requires a state. Visibility flags default to false and farm details are never copied into this profile automatically.
-- Profile responses contain those fields plus `photo_key`, `created_at`, `updated_at`; they contain no email, identity subject or exact coordinates. Avatar assignment awaits the validated upload pipeline, so clients cannot submit `photo_key` yet. Public profile lookup, search and blocking remain phase 4 work.
+- `PATCH /me/chat-profile` creates or updates the owner's profile. Creation requires a full name, a globally unique nickname, country code, experience level and hive count. Nicknames accept 3–30 ASCII letters, numbers, dots, underscores or hyphens; uniqueness is case-insensitive. Country codes use ISO 3166-1 alpha-2. Hive counts range from zero to one million.
+- The owner can edit their bio, state/region, organisation and visibility for experience, hive count and organisation. Country and nickname appear in community messages. Experience visibility defaults on; hive count and organisation default off. `community_welcome_seen` controls the one-time post-setup community welcome screen.
+- `GET /community-profiles/{member_id}` returns only nickname, profile photo, country code and optional experience, hive count and organisation after applying the owner's visibility choices. Full name, email, exact farm coordinates and other private registration data never appear in this response or message metadata.
+- Profile responses contain private full name and owner-editable fields for the authenticated owner, plus `created_at` and `updated_at`. Avatar assignment awaits the validated upload pipeline, so clients cannot submit `photo_key` yet.
 - All input objects reject unknown fields. Empty patches and invalid values return `422` using the shared error envelope, without echoing submitted values.
 
 Account deletion:

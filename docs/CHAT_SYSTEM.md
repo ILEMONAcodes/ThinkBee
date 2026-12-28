@@ -32,6 +32,7 @@ Rules: every role change writes a system message ("Ada Obi is now a moderator.")
 - Delivery states: queued (outbox), sent (server accepted), delivered (reached a recipient device), read (recipient read up to seq). Group and community show read counts only for admins, not per person.
 - Edit is not in the MVP. Delete own message is.
 - Removed messages leave a tombstone "Message removed" for members.
+- Community message headers show the sender's unique nickname, country flag and country name. Experience appears only when the sender has enabled it. Full names and email addresses never appear in message payloads.
 
 ## Media
 - **Images**: compressed on device (target long side 1600px, JPEG or WebP quality about 0.7), up to the configured count, each previewed with an optional caption. Upload via presigned URL, then message creation references the keys. Server re-validates type, strips EXIF, makes thumbnails.

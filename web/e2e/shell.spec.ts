@@ -89,11 +89,11 @@ test("Home and Me show the signed-in farmer and saved farm", async ({ page }, in
     updated_at: timestamp,
   });
   await page.goto("/");
-  await expect(page.getByText("Hello, Ada")).toBeVisible();
+  await expect(page.getByText("Hello, AdaFarm")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "North Field & Apiary" })).toBeVisible();
   const nav = page.locator(info.project.name.startsWith("mobile") ? ".mobile-navigation" : ".rail-destinations");
   await nav.getByRole("link", { name: "Me", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Ada", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "AdaFarm", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "My farms" }).getByText("North Field & Apiary")).toBeVisible();
   await expect(page.getByRole("button", { name: "Sign out on this device" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Set up a PIN" })).toBeVisible();
