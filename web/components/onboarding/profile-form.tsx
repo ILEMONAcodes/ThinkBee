@@ -76,7 +76,7 @@ export function ProfileForm() {
       <p className="setup-kicker">{t("profileStep")}</p><h1 className="setup-title">{t("profileTitle")}</h1>
       <p className="mt-5 text-lg text-subtle">{t("profileBody")}</p>
       <form className="mt-8 space-y-5" onSubmit={handleSubmit(submit)} noValidate>
-        <div><label className="setup-label" htmlFor="full_name">{t("fullName")}</label><input {...register("full_name")} id="full_name" className="setup-input" autoComplete="name" maxLength={80} aria-invalid={!!errors.full_name} />
+        <div><label className="setup-label" htmlFor="full_name">{t("profileFullName")}</label><input {...register("full_name")} id="full_name" className="setup-input" autoComplete="name" maxLength={80} aria-invalid={!!errors.full_name} />
           {errors.full_name ? <p className="setup-field-error">{t("fullNameRequired")}</p> : null}<p className="mt-1 text-sm text-subtle">{t("fullNamePrivate")}</p></div>
         <div><label className="setup-label" htmlFor="display_name">{t("nickname")}</label><input {...register("display_name")} id="display_name" className="setup-input" autoComplete="nickname" maxLength={30} aria-invalid={!!errors.display_name} aria-describedby="nickname-hint" />
           {errors.display_name ? <p className="setup-field-error" id="nickname-hint">{t("nicknameInvalid")}</p> : <p className="mt-1 text-sm text-subtle" id="nickname-hint">{t("nicknameHint")}</p>}</div>
