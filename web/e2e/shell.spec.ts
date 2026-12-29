@@ -39,8 +39,9 @@ test("navigation, target sizes and empty Home", async ({ page }, info) => {
   await expect(nav.getByRole("link")).toHaveCount(5);
   for (const link of await nav.getByRole("link").all()) {
     const box = await link.boundingBox();
-    expect(box?.width).toBeGreaterThanOrEqual(48);
-    expect(box?.height).toBeGreaterThanOrEqual(48);
+    // Layout can report a 48px target a tiny fraction under 48.
+    expect(box?.width).toBeGreaterThan(47.99);
+    expect(box?.height).toBeGreaterThan(47.99);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath("home.png"), fullPage: true, animations: "disabled" });
