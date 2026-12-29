@@ -296,7 +296,14 @@ export async function mockOnboarding(page: Page, signedIn = true, withProfile = 
     if (apiPath === "/records" || apiPath === "/assistant/threads") return route.fulfill({ headers, json: [] });
     if (apiPath === "/me") return route.fulfill({ headers, json: user });
     if (apiPath === "/me/chat-profile") {
-      if (request.method() === "PATCH") { state.profileWrites++; state.profile = { ...profile, ...request.postDataJSON() }; }
+      if (request.method() === "PATCH") {
+        const body = request.postDataJSON() as Schema["ProfilePatch"];
+        // Match the API, which accepts a missing region but not a blank one.
+        if (body.area_state === "") return route.fulfill({ status: 422, headers, json: { error: { code: "validation_error", message: "Check details", fields: {} } } });
+        if (body.display_name === "TakenName") return route.fulfill({ status: 409, headers, json: { error: { code: "nickname_taken", message: "Nickname taken", fields: {} } } });
+        state.profileWrites++;
+        state.profile = { ...profile, ...body } as Schema["ProfileResponse"];
+      }
       return route.fulfill({ status: state.profile ? 200 : 404, headers, json: state.profile ?? { error: { code: "profile_not_found", message: "Add profile" } } });
     }
     if (apiPath === "/farms") {

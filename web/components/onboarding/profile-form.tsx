@@ -1,13 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
 import { SetupError } from "@/components/onboarding/feedback";
-import { AppError } from "@/lib/api/errors";
+import { errorKey } from "@/lib/api/errors";
 import { getSupabase } from "@/lib/auth/client";
 import { changeDraft } from "@/lib/db/onboarding";
 import { useAccount } from "@/lib/hooks/use-account";
@@ -20,6 +21,7 @@ import { emptyProfile } from "@/lib/onboarding/forms";
 export function ProfileForm() {
   const t = useTranslations("Setup");
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { owner, account } = useAccount();
   const [error, setError] = useState<unknown>();
   const [saved, setSaved] = useState(false);
@@ -60,9 +62,13 @@ export function ProfileForm() {
     if (!owner) return;
     try {
       await queueProfile(owner, value);
-      try { await syncSetup(owner); }
+      try {
+        await syncSetup(owner);
+        void queryClient.invalidateQueries({ queryKey: ["account", owner] });
+      }
       catch (failure) {
-        if (failure instanceof AppError && failure.code === "nickname_taken") {
+        // Rejected details need a correction; connection failures stay queued for retry.
+        if (["nicknameTaken", "invalid"].includes(errorKey(failure))) {
           setError(failure);
           return;
         }

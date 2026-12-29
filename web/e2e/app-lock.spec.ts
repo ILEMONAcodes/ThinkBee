@@ -36,8 +36,9 @@ test("sets a confirmed PIN, hides private content, traps focus and returns to se
   }
   for (const button of await dialog.getByRole("button").all()) {
     const box = await button.boundingBox();
-    expect(box?.height).toBeGreaterThanOrEqual(48);
-    expect(box?.width).toBeGreaterThanOrEqual(48);
+    // Layout can report a 48px target a tiny fraction under 48.
+    expect(box?.height).toBeGreaterThan(47.99);
+    expect(box?.width).toBeGreaterThan(47.99);
   }
   await dialog.getByLabel("PIN", { exact: true }).fill("987654");
   await dialog.getByRole("button", { name: "Unlock", exact: true }).click();

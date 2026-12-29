@@ -35,6 +35,22 @@ describe("durable setup sync", () => {
     expect(api.createUnit).toHaveBeenNthCalledWith(2, "owner", "farm-server-id", expect.objectContaining({ client_id: "hive-client-id" }));
     expect(get()?.farmJob).toBeUndefined();
   });
+  it("sends blank optional details as null", async () => {
+    const { store, api, get } = fixture();
+    await syncJobs("owner", api, store);
+    expect(api.saveProfile).toHaveBeenCalledWith("owner", expect.objectContaining({
+      display_name: "AdaFarm", area_state: null, area_lga: null, organization: null,
+    }));
+    expect(get()?.profileJob).toBeUndefined();
+  });
+  it("keeps a supplied region without changing the saved LGA", async () => {
+    const { store, api } = fixture();
+    await store.change("owner", (draft) => { draft.profileJob!.payload.area_state = "Oyo"; });
+    await syncJobs("owner", api, store);
+    const payload = vi.mocked(api.saveProfile).mock.calls[0][1];
+    expect(payload.area_state).toBe("Oyo");
+    expect(payload).not.toHaveProperty("area_lga");
+  });
   it("preserves a newer profile edit while an earlier request is in flight", async () => {
     const { store, api, get } = fixture();
     vi.mocked(api.saveProfile).mockImplementationOnce(async () => {
