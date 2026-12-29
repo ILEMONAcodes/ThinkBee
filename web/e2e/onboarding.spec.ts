@@ -125,3 +125,20 @@ test("sign-out removes unsynced setup drafts from this device", async ({ page })
   }));
   expect(count).toBe(0);
 });
+
+test("a changed nickname saves without a region and appears on home", async ({ page }) => {
+  const state = await mockOnboarding(page, true, true);
+  await page.goto("/setup/profile");
+  const nickname = page.getByRole("textbox", { name: "nickname" });
+  await nickname.fill("TakenName");
+  await page.getByRole("button", { name: "Save profile and continue" }).click();
+  await expect(page.locator(".setup-feedback[role=alert]")).toContainText("That nickname is already in use");
+  await expect(page).toHaveURL(/\/setup\/profile$/);
+  await nickname.fill("NewNick");
+  await page.getByRole("button", { name: "Save profile and continue" }).click();
+  await expect(page).toHaveURL(/\/setup\/farm$/);
+  expect(state.profile?.display_name).toBe("NewNick");
+  expect(state.profile?.area_state).toBeNull();
+  await page.goto("/");
+  await expect(page.getByText("Hello, NewNick")).toBeVisible();
+});

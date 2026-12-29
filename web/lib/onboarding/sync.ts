@@ -14,7 +14,13 @@ export async function syncJobs(owner: string, api = accountApi, store = defaultS
   if (!draft) return;
   if (draft.profileJob) {
     const job = draft.profileJob;
-    const profile = await api.saveProfile(owner, { ...emptyProfile, ...job.payload });
+    const payload = { ...emptyProfile, ...job.payload };
+    // The API rejects a blank region. Convert here so jobs already queued on devices can sync too.
+    const profile = await api.saveProfile(owner, {
+      ...payload,
+      organization: payload.organization || null,
+      ...(payload.area_state ? {} : { area_state: null, area_lga: null }),
+    });
     await store.change(owner, (current) => {
       current.profile = profile;
       if (current.profileJob?.id === job.id) {
@@ -51,6 +57,7 @@ export function syncSetup(owner: string): Promise<void> {
     catch (error) {
       if (error instanceof AppError && error.code === "account_changed") return;
       await changeExistingDraft(owner, (draft) => { draft.syncError = errorKey(error); });
+      throw error;
     }
   };
   const promise = (async () => {
